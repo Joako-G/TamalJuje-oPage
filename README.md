@@ -1,37 +1,52 @@
-# Tamal Jujeño — web de menú y reservas
+# TamalJujuy
 
-Aplicación pública React/Vite conectada a Supabase. Los clientes consultan el menú, eligen hasta dos guarniciones, preparan un carrito y registran una reserva. PostgreSQL valida disponibilidad y calcula el total oficial; WhatsApp se abre después para una confirmación manual.
+Monorepo del sistema de pedidos del local. Contiene la web pública para clientes, el
+panel web de administración y el esquema de Supabase compartido por ambos.
+
+## Estructura
+
+```
+TamalJujuy/
+├── apps/
+│   ├── web/        Web pública: menú del día, carrito y pedido
+│   └── admin/      Panel de administración (PWA para el celular del local)
+├── packages/
+│   └── shared/     Tipos de Supabase y reglas de negocio compartidas
+├── supabase/       Migraciones, Edge Functions y tests de base de datos
+└── docs/           SDD, plan de implementación y auditorías
+```
+
+Hay una sola base de datos, así que las migraciones viven únicamente en `supabase/`.
+Los tipos de TypeScript se generan desde ese esquema hacia `packages/shared` y las dos
+apps los importan de ahí.
+
+`packages/shared` también guarda las reglas que las dos apps deben aplicar igual:
+selección de guarniciones, platos con guarniciones restringidas, validación de teléfono
+y etiquetas de estados de pedido. La validación definitiva siempre ocurre en PostgreSQL.
 
 ## Requisitos
 
-- Node.js 20.19 o superior, administrado localmente con `fnm`.
+- Node.js 20.19 o superior.
 - pnpm.
-- Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `.env`.
 
 ## Comandos
 
+Desde la raíz del monorepo:
+
 ```bash
-pnpm install
-pnpm dev
-pnpm check
-pnpm test:coverage
-pnpm build
+pnpm install        # instala las dependencias de todos los paquetes
+pnpm dev:web        # levanta la web pública
+pnpm dev:admin      # levanta el panel de administración
+pnpm check          # lint, tests y build de todo el monorepo
 ```
 
-`pnpm check` ejecuta ESLint, Vitest y el build TypeScript/Vite.
+## Variables de entorno
 
-## Arquitectura
+Cada app tiene su propio archivo `.env`, que no se versiona. Ninguna app del frontend
+debe contener la clave `service_role` de Supabase.
 
-- `src/`: web pública, carrito y checkout.
-- `supabase/migrations/`: esquema, RLS, RPC, auditoría e índices versionados.
-- `supabase/functions/create-web-reservation/`: entrada HTTP pública con CORS, rate limiting y validación.
-- `supabase/tests/database/`: pruebas estructurales pgTAP.
-- `docs/`: SDD, auditoría y trazabilidad comercial.
+## Despliegue
 
-## Seguridad del pedido
-
-La web solo envía IDs, cantidades y guarniciones. No se confía en precios, subtotales ni totales del navegador. La Edge Function llama una RPC transaccional que consulta precios vigentes, aplica idempotencia y devuelve el total oficial. Los pedidos y teléfonos solo son visibles para operadores activos.
-
-## Operación
-
-Existen hasta tres operadores activos con cuentas individuales de Supabase Auth. Los mensajes de WhatsApp son manuales asistidos: el sistema prepara el texto y una persona confirma el envío. Mercado Pago no forma parte de esta etapa.
+Cada app es un proyecto separado en Vercel, apuntando al mismo repositorio y
+configurando su *Root Directory*: `apps/web` para la web pública y `apps/admin` para
+el panel.
