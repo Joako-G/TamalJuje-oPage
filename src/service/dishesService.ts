@@ -20,7 +20,7 @@ export async function getDishes(): Promise<IDish[]> {
 
     if (dsError) throw dsError;
 
-    const dishSides = (dsData ?? []) as { id: number; dish_id: number; side_id: number }[];
+    const dishSides = (dsData ?? []) as { id: string; dish_id: string; side_id: string }[];
 
     if (dishSides.length === 0) return dishes.map(d => ({ ...d, sides: [] }));
 
@@ -37,10 +37,10 @@ export async function getDishes(): Promise<IDish[]> {
 
     const sides = (sidesData ?? []) as ISide[];
 
-    const sideById = new Map<number, ISide>();
+    const sideById = new Map<string, ISide>();
     sides.forEach(s => sideById.set(s.id, s));
 
-    const sidesByDish = new Map<number, ISide[]>();
+    const sidesByDish = new Map<string, ISide[]>();
     for (const ds of dishSides) {
         const side = sideById.get(ds.side_id);
         if (!side) continue;

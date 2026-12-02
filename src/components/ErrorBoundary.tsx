@@ -5,8 +5,10 @@ interface State {
     error?: Error | null
 }
 
-export class ErrorBoundary extends React.Component<React.PropsWithChildren<{}>, State> {
-    constructor(props: React.PropsWithChildren<{}>) {
+interface Props { children?: React.ReactNode }
+
+export class ErrorBoundary extends React.Component<Props, State> {
+    constructor(props: Props) {
         super(props)
         this.state = { hasError: false, error: null }
     }
@@ -19,8 +21,8 @@ export class ErrorBoundary extends React.Component<React.PropsWithChildren<{}>, 
         if (this.state.hasError) {
             return (
                 <div style={{ padding: 20 }}>
-                    <h2 style={{ color: 'red' }}>Error rendering this section</h2>
-                    <pre>{String(this.state.error)}</pre>
+                    <h2>No pudimos mostrar esta sección</h2>
+                    <p>Actualizá la página o intentá nuevamente en unos minutos.</p>
                 </div>
             )
         }
