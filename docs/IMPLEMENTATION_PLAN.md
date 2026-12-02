@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
-| Versión | 1.0 |
+| Estado | Implementado parcialmente; ver `IMPLEMENTATION_STATUS.md` |
+| Versión | 1.1 |
 | Fecha | 2026-07-14 |
 | Sistemas | Web React, app Expo y Supabase |
 | Referencias | [SDD](./SDD.md) · [Auditoría de Supabase](./SUPABASE_AUDIT.md) |
@@ -587,4 +587,3 @@ P0 Gobierno y migraciones
 ```
 
 P4 y P5 pueden desarrollarse en paralelo únicamente después de estabilizar los contratos de P2 y P3.
-

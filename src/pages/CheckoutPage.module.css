@@ -1,0 +1,18 @@
+.page { max-width: 760px; margin: 0 auto; padding: 2rem 1rem 8rem; }
+.card { background: var(--bg-card); border: 1px solid #363636; border-radius: 1.25rem; padding: 1.25rem; }
+.form, .summary { display: grid; gap: 1rem; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.field { display: grid; gap: .4rem; }
+.field input, .field textarea { border: 1px solid #565656; border-radius: .75rem; background: #111; color: #fff; padding: .8rem; }
+.consent { display: flex; gap: .7rem; align-items: flex-start; }
+.summary { margin: 1.25rem 0; }
+.summaryLine { display: flex; justify-content: space-between; gap: 1rem; }
+.preview { color: #bbb; font-size: .9rem; }
+.error, .success { padding: .8rem; border-radius: .75rem; }
+.error { color: #ffb4ab; background: #3b1212; }
+.success { color: #c8f7c5; background: #153817; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.button { border: 0; border-radius: 999px; padding: .85rem 1.2rem; font-weight: 700; background: var(--bg-btn); color: #111; text-decoration: none; }
+.button:disabled { opacity: .55; }
+.secondary { background: #333; color: #fff; }
+@media (max-width: 560px) { .row { grid-template-columns: 1fr; } }

@@ -1,7 +1,7 @@
 import { supabase } from "../lib/supabase";
 
 export interface ISide {
-    id: number;
+    id: string;
     name: string;
     is_available: boolean;
 }

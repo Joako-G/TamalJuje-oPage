@@ -1,5 +1,7 @@
 # Auditoría y documentación de Supabase — Menú Negocio
 
+> Documento histórico del estado previo a las migraciones. La implementación vigente y sus pruebas están documentadas en [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md); no debe usarse esta auditoría inicial como descripción del esquema actual.
+
 | Campo | Valor |
 | --- | --- |
 | Estado | Auditoría inicial, solo lectura |

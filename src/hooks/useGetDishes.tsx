@@ -51,8 +51,8 @@ export function useGetDishes() {
 
         return () => {
             isMounted = false
-            try { channel.unsubscribe() } catch (e) { }
-            try { supabase.removeChannel?.(channel) } catch (e) { }
+            void channel.unsubscribe()
+            void supabase.removeChannel(channel)
             if (debounceRef.current) clearTimeout(debounceRef.current)
         }
     }, [])
