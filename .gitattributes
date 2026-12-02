@@ -1,0 +1,18 @@
+# Finales de linea: LF dentro del repositorio.
+# En la copia de trabajo cada sistema usa su convencion, asi que en
+# Windows los archivos siguen en CRLF y no cambia nada en el disco.
+* text=auto
+
+# Binarios: Git nunca debe convertirlos
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.gif  binary
+*.ico  binary
+*.pdf  binary
+*.woff  binary
+*.woff2 binary
+
+# Scripts que tienen que ser LF si o si
+*.sh text eol=lf
