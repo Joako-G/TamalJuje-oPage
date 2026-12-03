@@ -13,7 +13,7 @@ select has_column('public', 'orders', 'last_status_changed_by', 'registra últim
 select has_column('public', 'order_items', 'unit_price', 'items guardan precio oficial');
 select has_index('public', 'orders', 'orders_idempotency_uidx', 'idempotencia tiene índice único');
 select has_function('public', 'create_web_reservation', array['uuid','text','text','text','boolean','text','jsonb'], 'RPC web existe');
-select has_function('public', 'create_staff_order', array['uuid','text','text','text','boolean','text','jsonb','boolean'], 'RPC staff existe');
+select has_function('public', 'create_staff_order', array['uuid','text','text','text','boolean','text','jsonb','boolean','text','text'], 'RPC staff existe');
 select has_function('public', 'transition_order_status', array['uuid','text'], 'RPC de estados existe');
 select ok((select relrowsecurity from pg_class where oid='public.orders'::regclass), 'RLS activo en pedidos');
 select results_eq($$select count(*)::bigint from pg_policies where schemaname='public' and tablename='order_items' and 'anon'=any(roles)$$, array[0::bigint], 'anon no tiene política sobre items');

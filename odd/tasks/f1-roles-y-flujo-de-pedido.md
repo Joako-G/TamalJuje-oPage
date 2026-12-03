@@ -208,9 +208,9 @@ explícito, no un valor por defecto silencioso.
 | --- | --- | --- | --- | --- |
 | T1 | S1, S3 | inline | hecho | `202612020001`; tests 1-13 y 27 de `staff_roles.test.sql` |
 | T2 | S2, S4 | inline | hecho | `202612020001`; tests 14-26 de `staff_roles.test.sql` |
-| T3 | S5, S6, S7 | inline | pendiente | |
-| T4 | S8, S9, S10 | inline | pendiente | |
-| T5 | S11, S12, S13 | inline | pendiente | |
+| T3 | S5, S6, S7 | inline | hecho | `202612020002`; tests 1-11 de `order_flow.test.sql` |
+| T4 | S8, S9, S10 | inline | hecho | `202612020002`; tests 12-21 y 30-31, más la carrera real de L7 |
+| T5 | S11, S12, S13 | inline | hecho | `202612020002`; tests 22-29 de `order_flow.test.sql` |
 
 - **T1** — `staff_members.role`, helpers de rol acumulativo, trigger de cuota de `ADMIN` en
   reemplazo de `staff_active_limit`, backfill según A1.
@@ -257,7 +257,53 @@ autorización pasa por `private.is_active_staff()`, un booleano sin roles.
 sesión y el CLI se usa con `pnpm dlx supabase@latest`, sin agregar dependencias al repo. El
 usuario levantó Docker, así que los tests pgTAP se ejecutan contra el stack local.
 
-**L4 — Decisión de diseño sobre la toma del pedido**
+**L4 — El set de migraciones no reconstruye la base desde cero**
+
+Las migraciones empiezan con `alter table public.dishes`, pero ninguna crea `dishes`,
+`sides`, `dish_sides`, `orders` ni `order_items`: el esquema original se creó a mano,
+antes de que existieran migraciones. Por eso `supabase db reset` falla y el banco de
+pruebas local necesita un baseline reconstruido desde
+`apps/web/src/types/database.generated.ts`. Ese baseline vive en el scratchpad de la
+sesión, **no** en el repositorio, para no commitear un esquema adivinado. Queda
+pendiente decidir si se agrega una migración de baseline real.
+
+**L5 — Hallazgo: RLS quedaba apagado al aplicar desde cero**
+
+`202607140001` crea políticas para `dishes`, `sides`, `dish_sides`, `orders` y
+`order_items`, pero nunca ejecuta `enable row level security` sobre ellas. Solo lo hace
+sobre `staff_members`, `order_item_sides` y los historiales. En producción RLS está
+activo porque se activó a mano antes de las migraciones, pero una aplicación desde cero
+deja esas políticas inertes y cualquier token autenticado puede leer todos los pedidos.
+El test `ordering.test.sql` ya lo detectaba: su aserción 15 fallaba en el banco de
+pruebas. `202612020001` lo activa; donde ya está activo es una operación sin efecto.
+
+**L6 — Hallazgo: `order_response` no devolvía las columnas nuevas**
+
+Todas las RPC responden con `private.order_response`, que solo arma `id`,
+`order_number`, `status`, `payment_status`, `total`, `source` e `items`. Sin extenderla,
+el panel tendría que volver a consultar el pedido después de cada acción para saber
+quién quedó a cargo. `202612020002` le agrega `prepared_by`, `prepared_at`,
+`payment_method` y `order_channel`. Agregar claves no rompe a ningún lector existente.
+
+**L7 — La carrera de S10 se verificó con concurrencia real**
+
+Los tests pgTAP corren secuencialmente, así que no prueban la carrera. Se verificó
+aparte con dos sesiones `psql` independientes, alineadas al mismo instante con
+`pg_sleep`, compitiendo por el mismo pedido: una obtuvo el pedido y la otra el error
+`55006` "El pedido ya lo tomó otra persona", y el pedido quedó con un único responsable.
+El script está en el scratchpad de la sesión; no se commiteó porque necesita dos
+procesos y no encaja en pgTAP.
+
+**L8 — Cambios de contrato intencionales**
+
+`create_staff_order` pasó de 8 a 10 parámetros (canal y método de pago, los dos con
+default) y `set_manual_payment_status` de 2 a 3. Los clientes que llaman por nombre
+—como hace supabase-js— siguen funcionando. La aserción 13 de `ordering.test.sql` fijaba
+la firma vieja y se actualizó junto con el cambio. Además, dejar un pedido en `PAGADO`
+ahora exige un método de pago: es un rechazo nuevo para cualquier llamador que antes
+cobraba sin indicarlo.
+
+**L9 — Decisión de diseño sobre la toma del pedido**
 
 `claim_order` no reemplaza la transición `CONFIRMADO → EN_PREPARACION` de
 `transition_order_status`: las dos comparten el mismo `update` condicional. Quitar la
