@@ -1,12 +1,28 @@
 project_id = "menu-negocio"
 
+# Los puertos locales se fijan fuera del rango por defecto (54320-54327) porque ese
+# rango lo ocupa otro stack de Supabase en la misma maquina. Sin esto, `supabase start`
+# falla con "port is already allocated".
+
 [api]
 enabled = true
+port = 54421
 schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 
 [db]
+port = 54422
+shadow_port = 54420
 major_version = 17
+
+[studio]
+port = 54423
+
+[local_smtp]
+port = 54424
+
+[analytics]
+port = 54427
 
 [functions.create-web-reservation]
 verify_jwt = false

@@ -309,3 +309,97 @@ cobraba sin indicarlo.
 `transition_order_status`: las dos comparten el mismo `update` condicional. Quitar la
 transición habría sido más limpio, pero rompe cualquier cliente que ya la use (Expo), y
 dejarla sin el candado reabriría exactamente el problema de S10.
+
+**L10 — Revision RDD del candidato ampliado (2026-12-02)**
+
+La persona concedio la revision del candidato `sha256:12c0837...` (lineage
+`review-f18c95e9001ebef6`, riesgo medium, 9 archivos y 1746 lineas). Ese candidato toma
+como base `c22651f0`, dos commits atras, asi que incluye `CLAUDE.md`, `docs/SDD.md` y
+`docs/SDD_V2.md` del commit `55fe7ca`, que no son trabajo de esta feature.
+
+Tres lentes quedaron admitidas con `admission_decision: completed`: `review-risk`,
+`review-resilience` y `review-readability`. La cuarta, `review-reliability`, fallo dos
+veces en `phase: preflight` con `code: invalid_request` y
+`mutation_outcome: not_started`; la causa que devolvio el proveedor fue que sus
+salvaguardas rechazaron la entrada del revisor. El slot se declaro inalcanzable con
+`reason: provider_transport_refused_input` y el STATUS ligado paso a
+`stop / unachievable_lens_slot`.
+
+No hay recibo y no hay PASS. La revision no se completo. Las continuaciones que define el
+contrato son reducir el alcance y abrir una revision nueva por el STATUS selectorless, o
+apagar RDD a nivel de clone, que es decision de la persona.
+
+**L11 — Hallazgos del entorno**
+
+`claude auth status` reporta `loggedIn: false` y `authMethod: none`, pero el transporte
+responde con codigo 0 cuando se lo invoca directo. El reporte de ese comando no sirve
+para diagnosticar fallas del revisor en esta maquina.
+
+El proyecto remoto de Supabase no esta vinculado: no existe `supabase/.temp` y el CLI no
+esta en PATH. El script `types:supabase` de `package.json` usa `--linked`, asi que hoy
+falla. Hay que vincular el proyecto antes de regenerar tipos.
+
+**L12 — Inspeccion del proyecto remoto (2026-12-02)**
+
+La persona vinculo el proyecto: ref `zlnmntihkqxpcnrjzqdo`, nombre TamalJujuy, PostgreSQL
+17.6.1.104, que el CLI etiqueta `environment: production`. Es el mismo ref al que apunta
+`apps/web/.env`.
+
+Historial de migraciones vacio: las seis migraciones locales figuran con `remote: ""`. El
+esquema existe pero nadie lo registro como migracion.
+
+El esquema remoto corresponde a las migraciones 202607140001 a 202607140004 aplicadas.
+Las dos nuevas NO estan: `staff_members` no tiene `role`, `orders` no tiene `prepared_by`,
+`prepared_at`, `payment_method` ni `order_channel`, `create_staff_order` sigue con 8
+parametros, `set_manual_payment_status` con 2, el trigger `staff_active_limit` sigue vivo
+y no existen `has_staff_role`, `staff_role_rank`, `set_staff_role`, `claim_order`,
+`release_order` ni `assign_order`. El default de `orders.status` sigue en
+`EN_PREPARACION`.
+
+Correccion a L5: ahi se anoto que la RLS quedaba apagada. Eso vale para los archivos de
+migracion, no para la base real, donde esta encendida en las nueve tablas. Se activo
+fuera de las migraciones. El `enable row level security` de 202612020001 es no-op ahi.
+
+`supabase db push` fallaria con el historial vacio: reaplicaria las seis y
+`202607140001_secure_ordering_foundation.sql` tiene 14 `create policy` sin un solo
+`drop policy if exists`, mas 8 `add constraint`. Revienta en la primera con policy already
+exists. La via correcta es `migration repair --status applied` para 202607140001 a
+202607140004 y recien despues `db push` de las dos nuevas.
+
+La base esta vacia: cero filas en las diez tablas y cero scans en todos los indices,
+con tamanos de 8 a 16 kB. Salvedad: `estimated_row_count` sale de `reltuples` y puede dar
+cero si nunca se corrio ANALYZE, pero sumado a los scans en cero la lectura es que el
+proyecto nunca se uso.
+
+Consecuencia para el supuesto A1: el backfill de roles no va a tocar ninguna fila, asi que
+despues del push no habra ningun ADMIN. Alguien tiene que crearse como el primero. El
+trigger `enforce_admin_quota` no dispara su guarda de cero en INSERT, justamente para no
+dejar esa trampa cerrada.
+
+**L13 — Baseline del esquema (2026-12-18)**
+
+Se agrego `supabase/migrations/202607140000_baseline.sql`, 50.720 bytes: el dump real del
+proyecto remoto mas la seccion de storage, que `supabase db dump` no vuelca. Esa seccion
+crea el bucket `dishes` (publico, limite 3 MB, jpeg/png/webp) y sus tres politicas sobre
+`storage.objects`.
+
+Se eliminaron las migraciones 202607140001 a 202607140004, absorbidas por el baseline. Si
+quedaran, correrian despues de el y fallarian: `202607140001` tiene 14 `create policy` sin
+ningun `drop policy if exists`. Git las conserva en el commit 61c7cc0.
+
+`supabase/config.toml` fija ahora los puertos locales en el rango 544xx, porque el rango
+por defecto lo ocupa otro stack de Supabase en la misma maquina, y usa `[local_smtp]` en
+lugar de `[inbucket]`, que esta CLI ya no acepta.
+
+Verificacion: `supabase db reset` reconstruye la base desde vacia y aplica las tres
+migraciones con salida 0. Estado final: 10 tablas, 24 funciones, 18 triggers, 25 politicas
+en public y 3 en storage, RLS en 9 tablas, bucket `dishes` publico, `staff_members.role`
+de tipo text, `orders.prepared_by` uuid, default de `orders.status` en `CONFIRMADO`,
+trigger `staff_active_limit` ausente y `claim_order` presente.
+
+Los 76 asertos de pgTAP pasan contra ese esquema: `Files=3, Tests=76, Result: PASS`. Esto
+cierra la deuda de L4: hasta ahora la verificacion de la F1 corria sobre una base de
+referencia reconstruida a mano desde los tipos generados. Ya no.
+
+Resguardo del catalogo tomado antes de tocar nada: 12 platos, 8 guarniciones, 16
+relaciones y el bucket con 18 imagenes. El remoto no se modifico en ningun momento.
