@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(19);
 select has_table('public', 'staff_members', 'staff_members existe');
 select has_table('public', 'order_item_sides', 'guarniciones normalizadas existen');
 select has_table('public', 'order_status_history', 'historial existe');
@@ -18,5 +18,20 @@ select has_function('public', 'transition_order_status', array['uuid','text'], '
 select ok((select relrowsecurity from pg_class where oid='public.orders'::regclass), 'RLS activo en pedidos');
 select results_eq($$select count(*)::bigint from pg_policies where schemaname='public' and tablename='order_items' and 'anon'=any(roles)$$, array[0::bigint], 'anon no tiene política sobre items');
 select results_eq($$select count(*)::bigint from pg_policies where schemaname='public' and tablename='order_payment_history' and 'anon'=any(roles)$$, array[0::bigint], 'anon no accede al historial de cobros');
+-- Los mensajes de error de las RPC viajan al cliente. Una migracion escrita con la
+-- codificacion equivocada los convierte en texto ilegible sin romper ninguna otra
+-- asercion, porque nada mas mira el texto. Estas dos lo fijan.
+select is(
+  (select count(*)::int from pg_proc p
+     join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private')
+      and p.prosrc ~ '[ÃÂ]'),
+  0,
+  'ninguna funcion tiene texto con doble codificacion UTF-8');
+select ok(
+  (select p.prosrc like '%Nombre inválido%' from pg_proc p
+     join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'private' and p.proname = 'create_order'),
+  'los mensajes de validación conservan sus acentos');
 select * from finish();
 rollback;

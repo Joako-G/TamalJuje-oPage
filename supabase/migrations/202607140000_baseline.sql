@@ -115,9 +115,9 @@ begin
   if p_idempotency_key is null then raise exception 'Falta idempotency_key' using errcode='22023'; end if;
   select id into v_order_id from public.orders where idempotency_key=p_idempotency_key;
   if found then return private.order_response(v_order_id); end if;
-  if char_length(btrim(p_customer_name)) not between 2 and 80 or char_length(btrim(p_customer_lastname)) not between 2 and 80 then raise exception 'Nombre invÃ¡lido' using errcode='22023'; end if;
-  if p_source='WEB' and (p_phone is null or p_phone !~ '^\+[1-9][0-9]{7,14}$' or not p_consent) then raise exception 'TelÃ©fono o consentimiento invÃ¡lido' using errcode='22023'; end if;
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then raise exception 'Pedido vacÃ­o o demasiado grande' using errcode='22023'; end if;
+  if char_length(btrim(p_customer_name)) not between 2 and 80 or char_length(btrim(p_customer_lastname)) not between 2 and 80 then raise exception 'Nombre inválido' using errcode='22023'; end if;
+  if p_source='WEB' and (p_phone is null or p_phone !~ '^\+[1-9][0-9]{7,14}$' or not p_consent) then raise exception 'Teléfono o consentimiento inválido' using errcode='22023'; end if;
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then raise exception 'Pedido vacío o demasiado grande' using errcode='22023'; end if;
   insert into public.orders(customer_name, customer_lastname, total, status, payment_status, source, customer_phone_e164, whatsapp_consent, whatsapp_consent_at, idempotency_key, notes, expires_at, created_by)
   values(btrim(p_customer_name), btrim(p_customer_lastname), 0, case when p_source='WEB' then 'PENDIENTE_CONFIRMACION' else 'EN_PREPARACION' end,
     p_payment_status, p_source, p_phone, p_consent, case when p_consent then now() end, p_idempotency_key, nullif(btrim(p_notes),''), case when p_source='WEB' then now()+interval '30 minutes' end, p_actor)
@@ -125,17 +125,17 @@ begin
   if v_order_id is null then select id into v_order_id from public.orders where idempotency_key=p_idempotency_key; return private.order_response(v_order_id); end if;
   for v_item in select value from jsonb_array_elements(p_items) loop
     v_qty := (v_item->>'quantity')::integer;
-    if v_qty < 1 or v_qty > 50 then raise exception 'Cantidad invÃ¡lida' using errcode='22023'; end if;
+    if v_qty < 1 or v_qty > 50 then raise exception 'Cantidad inválida' using errcode='22023'; end if;
     select * into v_dish from public.dishes where id=(v_item->>'dish_id')::uuid and enabled and menu_day and archived_at is null;
     if not found then raise exception 'Plato no disponible' using errcode='22023'; end if;
     select coalesce(array_agg(distinct x::uuid), array[]::uuid[]) into v_side_ids from jsonb_array_elements_text(coalesce(v_item->'side_ids','[]'::jsonb)) x;
-    if cardinality(v_side_ids) > v_dish.max_standard_sides or (v_dish.side_selection='REQUIRED' and cardinality(v_side_ids)<1) then raise exception 'SelecciÃ³n de guarniciones invÃ¡lida' using errcode='22023'; end if;
+    if cardinality(v_side_ids) > v_dish.max_standard_sides or (v_dish.side_selection='REQUIRED' and cardinality(v_side_ids)<1) then raise exception 'Selección de guarniciones inválida' using errcode='22023'; end if;
     if cardinality(v_side_ids) <> jsonb_array_length(coalesce(v_item->'side_ids','[]'::jsonb)) then raise exception 'Guarniciones repetidas' using errcode='22023'; end if;
     insert into public.order_items(order_id,dish_id,quantity,price,subtotal,dish_name,unit_price) values(v_order_id,v_dish.id,v_qty,v_dish.price,v_dish.price*v_qty,v_dish.name,v_dish.price) returning id into v_item_id;
     if cardinality(v_side_ids)>0 then
       for v_side_id in select unnest(v_side_ids) loop
         select * into v_side from public.sides where id=v_side_id and is_available and archived_at is null;
-        if not found then raise exception 'GuarniciÃ³n no disponible' using errcode='22023'; end if;
+        if not found then raise exception 'Guarnición no disponible' using errcode='22023'; end if;
         insert into public.order_item_sides(order_item_id,side_id,side_name,kind,position)
         values(v_item_id,v_side.id,v_side.name,'STANDARD',array_position(v_side_ids,v_side_id));
       end loop;
@@ -392,7 +392,7 @@ CREATE OR REPLACE FUNCTION "public"."set_manual_payment_status"("p_order_id" "uu
     AS $$
 begin
   if not private.is_active_staff(auth.uid()) then raise exception 'Acceso denegado' using errcode='42501'; end if;
-  if p_payment_status not in ('PENDIENTE','PAGADO','ANULADO') then raise exception 'Estado de pago invÃ¡lido' using errcode='22023'; end if;
+  if p_payment_status not in ('PENDIENTE','PAGADO','ANULADO') then raise exception 'Estado de pago inválido' using errcode='22023'; end if;
   update public.orders set payment_status=p_payment_status,updated_by=auth.uid(),updated_at=now() where id=p_order_id;
   if not found then raise exception 'Pedido inexistente' using errcode='P0002'; end if;
   return private.order_response(p_order_id);
@@ -411,7 +411,7 @@ begin
   if not private.is_active_staff(auth.uid()) then raise exception 'Acceso denegado' using errcode='42501'; end if;
   select status into v_old from public.orders where id=p_order_id for update;
   if not found then raise exception 'Pedido inexistente' using errcode='P0002'; end if;
-  if not ((v_old='PENDIENTE_CONFIRMACION' and p_new_status in ('CONFIRMADO','RECHAZADO','EXPIRADO')) or (v_old='CONFIRMADO' and p_new_status in ('EN_PREPARACION','CANCELADO')) or (v_old='EN_PREPARACION' and p_new_status in ('LISTO','CANCELADO')) or (v_old='LISTO' and p_new_status in ('ENTREGADO','CANCELADO'))) then raise exception 'TransiciÃ³n invÃ¡lida' using errcode='22023'; end if;
+  if not ((v_old='PENDIENTE_CONFIRMACION' and p_new_status in ('CONFIRMADO','RECHAZADO','EXPIRADO')) or (v_old='CONFIRMADO' and p_new_status in ('EN_PREPARACION','CANCELADO')) or (v_old='EN_PREPARACION' and p_new_status in ('LISTO','CANCELADO')) or (v_old='LISTO' and p_new_status in ('ENTREGADO','CANCELADO'))) then raise exception 'Transición inválida' using errcode='22023'; end if;
   update public.orders set status=p_new_status, confirmed_by=case when p_new_status='CONFIRMADO' then auth.uid() else confirmed_by end, updated_by=auth.uid(), updated_at=now() where id=p_order_id;
   return private.order_response(p_order_id);
 end; $$;

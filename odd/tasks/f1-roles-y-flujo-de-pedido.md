@@ -403,3 +403,35 @@ referencia reconstruida a mano desde los tipos generados. Ya no.
 
 Resguardo del catalogo tomado antes de tocar nada: 12 platos, 8 guarniciones, 16
 relaciones y el bucket con 18 imagenes. El remoto no se modifico en ningun momento.
+
+**L14 — Correccion: doble codificacion en el baseline (2026-12-18)**
+
+La revision RDD (lineage `review-ac3bcde44561bdd3`) devolvio dos hallazgos CRITICAL de
+clase deterministica, `R2-mojibake-error-messages` y `R3-mojibake-error-messages`, los dos
+sobre la misma causa: el baseline comiteado en 45fb206 tenia los acentos de los mensajes
+de error con doble codificacion UTF-8. Once secuencias. Decia `Nombre invAlido` en lugar
+de `Nombre invalido` con tilde, y lo mismo en los otros ocho mensajes de
+`private.create_order`, `public.set_manual_payment_status` y
+`public.transition_order_status`.
+
+Causa: el baseline se armo con `Get-Content -Raw` sin indicar codificacion. PowerShell 5.1
+lee en la pagina de codigos ANSI del sistema, asi que interpreto bytes UTF-8 como Latin-1
+y los reescribio como UTF-8. El dump de origen estaba sano: cero secuencias corruptas.
+
+Lo que importa de este hallazgo no es el defecto sino el hueco que expone. El propio
+reviewer lo dijo: "el registro de verificacion del candidato (reset exit 0, 76 asertos
+PASS) no prueba nada sobre esto, porque ninguna asercion ejercita el texto del mensaje".
+Es cierto. La evidencia que se reporto como garantia era ciega a esta clase entera de
+defecto, y ninguna cantidad de asertos estructurales lo habria detectado.
+
+Correccion: se rehizo el baseline leyendo con `System.IO.File::ReadAllText` y codificacion
+explicita. Quedan cero secuencias corruptas y los nueve mensajes con sus acentos. Se
+barrio ademas todo el repositorio buscando doble codificacion: no hay mas.
+
+Se fija con dos asertos nuevos en `ordering.test.sql`, que pasa de 17 a 19: uno comprueba
+que ninguna funcion de `public` ni `private` contiene texto con doble codificacion, y otro
+que `create_order` conserva el mensaje con su tilde. RED verificado: el baseline de
+45fb206 tiene 11 secuencias, asi que el primer aserto habria fallado sobre ese commit.
+
+Verificacion: `supabase db reset` desde base vacia aplica las tres migraciones, y las
+pruebas pasan con `Files=3, Tests=78, Result: PASS`.
