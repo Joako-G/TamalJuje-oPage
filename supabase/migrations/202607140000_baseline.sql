@@ -4,6 +4,11 @@
 -- Crea la base completa desde cero: esquemas, extensiones, tablas, funciones,
 -- triggers, politicas RLS, grants y el bucket de storage con sus politicas.
 --
+-- Se aplica unicamente sobre una base vacia: crea tipos, politicas e indices sin
+-- guarda de existencia, asi que reaplicarlo sobre una base que ya tiene el esquema
+-- falla. Para una base que ya lo tiene, marcarlo como aplicado con
+-- `supabase migration repair --status applied 202607140000` en vez de ejecutarlo.
+--
 -- Reemplaza a las migraciones 202607140001 a 202607140004, que modificaban tablas
 -- que ninguna migracion creaba. Con ellas sola no se podia levantar la base desde
 -- una vacia, y por eso no se podia crear un entorno de prueba.
@@ -1491,9 +1496,15 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 -- Se agrega al baseline para que la base se pueda reconstruir completa desde cero.
 --
 
+-- do update, no do nothing: si el bucket ya existe hay que afirmar su
+-- configuracion igual. Con do nothing, un bucket preexistente mal configurado
+-- queda tal cual y la migracion informa exito.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('dishes', 'dishes', true, 3145728, array['image/jpeg', 'image/png', 'image/webp'])
-on conflict (id) do nothing;
+on conflict (id) do update
+  set public            = excluded.public,
+      file_size_limit   = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "dishes_storage_staff_insert" on storage.objects;
 create policy "dishes_storage_staff_insert" on storage.objects
@@ -1510,3 +1521,25 @@ drop policy if exists "dishes_storage_staff_delete" on storage.objects;
 create policy "dishes_storage_staff_delete" on storage.objects
   for delete to authenticated
   using (bucket_id = 'dishes' and private.is_active_staff());
+
+--
+-- Privilegios que el volcado no emite
+--
+-- pg_dump escribe los privilegios como un diff contra lo predeterminado: revoca
+-- FROM PUBLIC, pero no emite nada contra los roles que ya tenian el permiso por
+-- default privileges. En Supabase, anon y authenticated reciben execute sobre
+-- toda funcion nueva de public por esa via, asi que estos revokes se perdieron al
+-- volcar el esquema. Sin ellos anon puede ejecutar el limitador de pedidos
+-- publicos, que no verifica rol por su cuenta, e inflar el contador de cualquier
+-- huella hasta dejar a otro cliente sin poder reservar.
+
+revoke all on schema private from public, anon, authenticated;
+
+revoke all on function public.consume_public_reservation_rate_limit(text, integer) from public, anon, authenticated;
+grant execute on function public.consume_public_reservation_rate_limit(text, integer) to service_role;
+
+revoke all on function public.expire_pending_reservations() from public, anon;
+grant execute on function public.expire_pending_reservations() to authenticated, service_role;
+
+revoke all on function public.transition_order_status(uuid, text) from public, anon;
+grant execute on function public.transition_order_status(uuid, text) to authenticated, service_role;

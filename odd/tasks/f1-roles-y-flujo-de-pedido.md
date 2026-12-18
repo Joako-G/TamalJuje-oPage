@@ -391,11 +391,15 @@ ningun `drop policy if exists`. Git las conserva en el commit 61c7cc0.
 por defecto lo ocupa otro stack de Supabase en la misma maquina, y usa `[local_smtp]` en
 lugar de `[inbucket]`, que esta CLI ya no acepta.
 
-Verificacion: `supabase db reset` reconstruye la base desde vacia y aplica las tres
-migraciones con salida 0. Estado final: 10 tablas, 24 funciones, 18 triggers, 25 politicas
+Verificacion: `supabase db reset` reconstruye la base desde vacia y aplica con salida 0
+las tres migraciones de la cadena, en este orden: `202607140000_baseline`,
+`202612020001_staff_roles` y `202612020002_order_preparation_flow`. Estado final **de la
+cadena completa**, no del baseline solo: 10 tablas, 24 funciones, 18 triggers, 25 politicas
 en public y 3 en storage, RLS en 9 tablas, bucket `dishes` publico, `staff_members.role`
 de tipo text, `orders.prepared_by` uuid, default de `orders.status` en `CONFIRMADO`,
-trigger `staff_active_limit` ausente y `claim_order` presente.
+trigger `staff_active_limit` ausente y `claim_order` presente. Los ultimos tres son
+justamente lo que cambian las dos migraciones de la F1: el baseline por su cuenta deja el
+default en `EN_PREPARACION`, crea `staff_active_limit` y no define `claim_order`.
 
 Los 76 asertos de pgTAP pasan contra ese esquema: `Files=3, Tests=76, Result: PASS`. Esto
 cierra la deuda de L4: hasta ahora la verificacion de la F1 corria sobre una base de
@@ -435,3 +439,63 @@ que `create_order` conserva el mensaje con su tilde. RED verificado: el baseline
 
 Verificacion: `supabase db reset` desde base vacia aplica las tres migraciones, y las
 pruebas pasan con `Files=3, Tests=78, Result: PASS`.
+
+**L15 — Revision aprobada y privilegios repuestos (2026-12-18)**
+
+La revision del candidato corregido (linaje `review-6d58487f69a7fef2`, sucesor de
+`review-ac3bcde44561bdd3` por `scope_changed`) cerro en `approved` y se reconocio con
+`authority: burned`. Primer recibo terminal del proyecto: los dos intentos del 2 de
+diciembre terminaron en `stop` sin recibo, y el primero de hoy fue rechazado por
+`lens_context_budget_exceeded` antes de arrancar, porque el candidato de 3894 lineas no
+entraba. Se redujo el alcance a un solo commit (2148 lineas) y ahi si entro.
+
+Sin hallazgos severos, pero con 14 observaciones. Se verificaron contra la base local y se
+actuo sobre las que resultaron defectos reales:
+
+`R1-dump-acl-anon-execute-not-revoked` (WARNING, inferential). Confirmado por consulta
+directa: `anon` conservaba execute sobre tres funciones `security definer` de public, con
+ACL `anon=X/postgres`. La causa es estructural y conviene recordarla: pg_dump escribe los
+privilegios como un diff contra lo predeterminado, asi que emite `revoke ... from PUBLIC`
+pero nada contra los roles que ya tenian el permiso por default privileges, que es
+exactamente como `anon` lo recibe en Supabase. Las migraciones borradas si los revocaban
+de forma explicita.
+
+El hallazgo acerto en la causa y erro en el alcance; la verificacion lo preciso:
+
+- `consume_public_reservation_rate_limit`: agujero real. No verifica rol por su cuenta y
+  acepta la huella por parametro, de modo que cualquiera con la clave anonima podia
+  inflar el contador de una huella ajena hasta dejar a ese cliente sin poder reservar.
+- `expire_pending_reservations` y `transition_order_status`: sin agujero. Las dos abren
+  con `if not private.is_active_staff(auth.uid()) then raise 'Acceso denegado'`, asi que
+  una llamada de anon se rechaza igual. Se perdio una capa de defensa, no el control.
+- `create_web_reservation`: el hallazgo lo daba por expuesto y no lo estaba.
+- Las funciones de `private` figuran con execute para anon, pero `anon` no tiene USAGE
+  sobre ese esquema, asi que son inalcanzables.
+
+Se repusieron los revokes en una seccion escrita a mano al final del baseline, con el
+motivo anotado. Se fija con un aserto que cubre la clase entera y no solo estos tres
+casos: ninguna funcion `security definer` de public puede ser ejecutada por `anon`.
+RED verificado contra la base construida sin los revokes: devolvia 3 donde se exige 0.
+
+`R3-storage-bucket-config-not-applied` (WARNING, inferential). El bucket se insertaba con
+`on conflict (id) do nothing`, asi que sobre una base que ya tiene `dishes` la
+configuracion no se aplicaba y la migracion informaba exito igual. Pasa a `do update`.
+
+`R2-mojibake-guard-self-referential` (WARNING, inferential). Correcto y agudo: la guarda
+contra doble codificacion estaba escrita con los mismos dos caracteres que vigila, dentro
+de un archivo del mismo tipo que protege. Ahora la clase se arma con `chr(195)` y
+`chr(194)`, y el mensaje declara su alcance real. El aserto de acentos pasa a `bool_and`
+para que una sobrecarga futura falle en un aserto en vez de abortar el archivo entero.
+
+`R2-log-verification-attribution` (SUGGESTION, deterministic). Tambien correcto: L13
+atribuia al conjunto un estado final cuyos tres datos distintivos los aportan las dos
+migraciones de la F1, no el baseline. Corregido en su lugar, nombrando las tres.
+
+Queda anotado sin accion, por si molesta mas adelante: dos tipos enum vestigiales
+(`public.order_status`, `public.payment_status`) que ninguna columna usa y cuyos valores
+son un subconjunto de los CHECK; el preambulo del volcado fija GUC de sesion, no de
+transaccion, incluido `search_path` vacio; y `config.toml` quedo atado a esta maquina y a
+esta version de la CLI, sin minimo declarado.
+
+Verificacion: `supabase db reset` desde base vacia aplica la cadena y las pruebas pasan
+con `Files=3, Tests=79, Result: PASS`. `anon` cuenta 0 funciones ejecutables.
