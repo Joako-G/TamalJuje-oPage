@@ -13,6 +13,6 @@
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
     "check": "pnpm -r check",
-    "types:supabase": "supabase gen types typescript --linked > packages/shared/src/database.generated.ts"
+    "types:supabase": "supabase gen types typescript --remote > packages/shared/src/database.generated.ts"
   }
 }

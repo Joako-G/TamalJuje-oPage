@@ -1,5 +1,11 @@
 # Software Design Document — Menú y pedidos Tamal Jujeño
 
+> **Superado en parte por [SDD_V2.md](./SDD_V2.md).** Las secciones de alcance,
+> responsabilidades y operacion de este documento quedaron desactualizadas: el panel
+> administrativo web paso a estar dentro del alcance, la app Expo se retira, y los
+> operadores dejaron de tener permisos identicos. El resto sigue vigente.
+
+
 | Campo | Valor |
 | --- | --- |
 | Estado | Propuesto |
