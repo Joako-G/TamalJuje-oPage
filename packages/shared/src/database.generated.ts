@@ -1,11 +1,3 @@
-node.exe : Warning: --linked is deprecated and will be removed in v4. Use --remote instead
-En C:\Users\galla\AppData\Local\fnm_multishells\19276_1798338311775\npx.ps1: 16 Carácter: 5
-+     & "$basedir/node$exe"  "$basedir/node_modules/npm/bin/npx-cli.js" ...
-+     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (Warning: --link...-remote instead:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
- 
-Target: project TamalJujuy (zlnmntihkqxpcnrjzqdo) · production
 export type Json =
   | string
   | number

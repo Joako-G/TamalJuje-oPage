@@ -499,3 +499,33 @@ esta version de la CLI, sin minimo declarado.
 
 Verificacion: `supabase db reset` desde base vacia aplica la cadena y las pruebas pasan
 con `Files=3, Tests=79, Result: PASS`. `anon` cuenta 0 funciones ejecutables.
+
+**L16 — Los tipos generados no compilaban (2026-12-26)**
+
+El commit 6efb156 dejo `packages/shared/src/database.generated.ts` con ocho lineas de
+texto de PowerShell encabezando el archivo: el aviso de `--linked` deprecado, el rastro
+de `npx.ps1` y la linea `Target: project ... production`. El archivo no compila. `tsc`
+sobre esa version falla desde la linea 1 con `TS1005: ';' expected`.
+
+Causa: se capturo la salida del generador con `2>&1`. En PowerShell 5.1 eso envuelve el
+stderr de un ejecutable nativo en registros de error y lo mezcla con la salida real.
+
+Lo relevante no es el archivo sino por que nadie lo detuvo. `pnpm check` paso igual, por
+dos motivos que se tapan entre si: ninguna app importa todavia ese archivo, y
+`packages/shared` **no tiene script `check`**, asi que `pnpm -r check` lo saltea entero.
+Hoy no hay ninguna verificacion sobre el TypeScript de ese paquete.
+
+Correccion: se regenero sin capturar stderr, descartando todo lo anterior a
+`export type Json`. Verificado con el `tsc` del repositorio en modo estricto: salida 0.
+RED verificado contra 6efb156: salida 2 con errores de sintaxis. Se actualizo ademas el
+script `types:supabase` de `--linked`, que la CLI anuncia como deprecado y que se elimina
+en la v4, a `--remote`.
+
+Pendiente, para decidir: darle a `packages/shared` su propio `tsconfig.json` y un script
+`check` con `tsc --noEmit`, para que `pnpm -r check` cubra el paquete. Requiere agregar
+typescript como devDependency ahi y correr `pnpm install`, que segun CLAUDE.md lo hace la
+persona en su maquina. Sin eso, el porton sigue ciego a este paquete.
+
+Verificacion remota del hallazgo de privilegios de L15: ejecutada por el usuario en el
+SQL Editor del proyecto. Las diez funciones `security definer` de `public` devuelven
+`false` para `anon`. Queda confirmado por observacion directa, no por deduccion.
