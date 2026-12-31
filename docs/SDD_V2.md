@@ -399,25 +399,64 @@ técnica.
 
 | Fase | Contenido | Resultado |
 | --- | --- | --- |
-| **F1** | Migración de roles, `prepared_by`, `payment_method`, `order_channel`. RLS y RPC por rol. Quitar el límite de tres operadores. | La base soporta el flujo nuevo |
-| **F2** | `apps/admin`: login, lista de pedidos en tiempo real, estados, "Yo lo preparo", liberar, confirmar pago | Se terminan los pedidos duplicados y la duda sobre el pago |
-| **F3** | Carga manual de pedidos en el panel | El panel ya sirve aunque la web todavía no reciba pedidos |
-| **F4** | Menú del día por fecha, guarniciones por día, buscador, plantilla de fin de semana, agotados | Se reemplaza el booleano `menu_day` |
+| ~~**F1**~~ | ~~Migración de roles, `prepared_by`, `payment_method`, `order_channel`. RLS y RPC por rol. Quitar el límite de tres operadores.~~ | **Hecha.** Aplicada y verificada contra el proyecto |
+| **F1.5** | `packages/shared`: `tsconfig.json`, script `check` y typescript como devDependency | La verificación cubre el paquete antes de que el panel lo importe |
+| **F2** | `apps/admin`: login, lista de pedidos en tiempo real, estados, "Yo lo preparo", liberar, confirmar pago, **carga manual de pedidos** y los **tres interruptores de catálogo** (plato activo, plato en el menú del día, guarnición disponible) | El local puede correr un día entero |
+| ~~**F3**~~ | ~~Carga manual de pedidos en el panel~~ | **Absorbida por la F2** |
+| **F4** | Menú del día por fecha, guarniciones por día, buscador, plantilla de fin de semana, agotados, **y el alta y edición de platos y guarniciones con foto** | Se reemplaza el booleano `menu_day` |
 | **F5** | `sides_mode`, `replaces_side_id` y `dish_options`. Adaptar la web pública | Los picantes y el adorno funcionan bien |
 | **F6** | Caja: `expenses`, vistas y pantalla de cierre del día | Venta y gasto del día |
 | **F7** | Mercado Pago, aviso sonoro, WhatsApp manual para "tu pedido está listo", estadísticas | Mejoras |
-| **F8** | Retirar la app Expo | Un solo cliente administrativo |
+| **F8** | Retirar la app Expo, una vez que el panel sobrevivió una semana real de uso | Un solo cliente administrativo |
 
-La fase 3 es la que hace que este orden funcione: sin carga manual, el panel no sirve
-hasta que exista la web, y se pierden las semanas de prueba con pedidos reales.
+### 12.1 Por qué la F2 absorbe a la F3
 
-Entre la F3 y la F4 conviene **usar el sistema una o dos semanas en el local** y corregir
-lo que moleste antes de seguir.
+La carga manual no es una fase aparte: es lo que vuelve usable al panel. Sin ella la
+pantalla de pedidos está vacía, no hay nada que probar y se pierden las semanas de uso
+real con pedidos de verdad.
+
+Los tres interruptores de catálogo se adelantan por el mismo motivo. Un día de servicio
+necesita poder decir "se acabó la papa" y "hoy va este plato"; sin eso hay que entrar a
+la consola de Supabase a mano. Son tres booleanos sobre tablas que ya existen y con las
+políticas RLS ya puestas, así que el costo es bajo frente a lo que habilitan.
+
+Lo caro de la F2 es el login, el tiempo real, la lista de pedidos y el formulario de
+carga. El alta y edición de platos con foto no entra, porque no es una tarea de todos los
+días, y se hace en la F4 junto con el resto del catálogo.
+
+**Después de la F2 conviene usar el sistema una o dos semanas en el local** y corregir lo
+que moleste antes de seguir. Esa pausa es el objetivo de la fase, no una interrupción.
+
+### 12.2 Lo que la F4 descarta de la F2
+
+El interruptor de "menú del día" de la F2 opera sobre el booleano `dishes.menu_day`, que
+la F4 reemplaza por `daily_menu_dishes` con fecha. Esa parte de la interfaz es
+**descartable por diseño**: se escribe sabiendo que la F4 la tira.
+
+Se acepta a propósito. Son unas pocas líneas sobre una columna que ya existe, y evitan
+que la primera semana de uso dependa de entrar a la consola de Supabase para armar el
+menú. Los otros dos interruptores, `dishes.enabled` y `sides.is_available`, operan sobre
+columnas que la F4 no toca, así que esos quedan.
+
+### 12.3 Por qué la F1.5 va antes del panel
+
+`packages/shared` no define script `check`, de modo que `pnpm -r check` saltea el paquete
+y su TypeScript no se verifica. El panel va a importar esos tipos, así que conviene
+cerrarlo antes: hecho ahora, el panel nace cubierto; hecho después, hay que volver sobre
+él. Es la única fase que exige correr `pnpm install`.
+
+### 12.4 Por qué la F8 espera
+
+La app Expo ya no se usa, pero sigue siendo el único cliente administrativo que funciona.
+Retirarla antes de que el panel aguante una semana real deja al local sin salida si algo
+del panel no sirve. No cuesta nada que la carpeta siga ahí.
 
 ## 13. Decisiones pendientes
 
 1. Definir si hace falta un segundo proyecto de Supabase como entorno de prueba, para
-   probar migraciones sin tocar los datos del local. Recomendado antes de la F6.
+   probar migraciones sin tocar los datos del local. Recomendado antes de la F6. Desde la
+   F1 esto es posible: el baseline permite levantar el esquema completo desde una base
+   vacía, que es lo que antes faltaba.
 2. Confirmar las categorías de gasto definitivas.
 3. Definir si el chuño y el adorno modifican el precio. Hoy el modelo lo permite con
    `price_delta`, pero está en cero.
