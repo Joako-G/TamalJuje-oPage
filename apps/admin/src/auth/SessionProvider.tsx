@@ -16,10 +16,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       setUserId(session?.user.id ?? null)
       // El acceso pudo cambiar antes del próximo ingreso, aunque sea con la misma cuenta.
-      if (!session) setResult(null)
+      // El contador fuerza la consulta aunque salir y entrar lleguen juntos.
+      if (!session) {
+        setResult(null)
+        setAttempt((value) => value + 1)
+      }
       // Quien ingrese después en este celular no tiene que ver los datos de otro cliente.
       // Solo al salir: sin señal, al abrir puede no haber sesión y el pedido sigue pendiente.
-      if (event === 'SIGNED_OUT') useDraftOrder.getState().reset()
+      if (event === 'SIGNED_OUT') useDraftOrder.getState().clear()
     })
     return () => data.subscription.unsubscribe()
   }, [])

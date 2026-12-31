@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -111,6 +111,15 @@ describe('acceso al panel', () => {
     await logIn()
     expect(screen.queryByRole('heading', { name: 'Sin acceso al panel' })).not.toBeInTheDocument()
     answer(row())
+    expect(await screen.findByRole('heading', { name: 'Pedidos' })).toBeVisible()
+  })
+
+  it('salir y entrar en el mismo instante no lo deja cargando', async () => {
+    mocks.staffRow.mockResolvedValue(row())
+    renderApp()
+    await logIn()
+    await screen.findByRole('heading', { name: 'Pedidos' })
+    act(() => { mocks.auth.notify?.(null); mocks.auth.notify?.('u1') })
     expect(await screen.findByRole('heading', { name: 'Pedidos' })).toBeVisible()
   })
 

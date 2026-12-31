@@ -24,7 +24,7 @@ export function errorMessage(error: unknown, fallback: string): string {
   const code = 'code' in error ? String(error.code) : ''
   const message = 'message' in error ? String(error.message) : ''
   if (BUSINESS_CODES.has(code) && message) return message
-  // "Load failed" es el texto de Safari. AbortError: se cumplió el tiempo límite.
-  if (/fetch|network|load failed|AbortError/i.test(message)) return 'Sin conexión. Revisar internet y volver a intentar.'
+  // "Load failed" es el texto de Safari. "Abort": se cumplió el tiempo límite.
+  if (/fetch|network|load failed|abort/i.test(message)) return 'Sin conexión. Revisar internet y volver a intentar.'
   return fallback
 }

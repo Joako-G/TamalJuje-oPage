@@ -193,3 +193,20 @@ La revisión aprobó `3431206` sin bloqueantes. El usuario pidió corregir cuatr
 
 La observación sobre guarniciones opcionales no aplica: `dishes_side_selection_valid` solo
 admite `NONE` o `REQUIRED`.
+
+**L10 — Verificación independiente de L9 (2026-12-30)**
+
+Confirmó los cuatro puntos y encontró un bloqueante: con el panel abierto en dos ventanas,
+editar en una borraba el pedido sin confirmar que había guardado la otra. Corregido:
+
+- Cada ventana borra solo su propio pedido guardado, y al salir se borra cualquiera.
+- Después de un rechazo que confirma que no se guardó, el pedido sigue con otra clave.
+- Sin sesión, el cliente de Supabase consultaba como anónimo y la lista habría quedado vacía.
+  Ahora no consulta y avisa que no hay conexión.
+- Salir y entrar en el mismo instante ya no puede dejar la pantalla cargando, y un ingreso
+  que agota el tiempo dice "Sin conexión".
+
+Probado en el navegador con dos ventanas reales y una respuesta perdida: un solo pedido.
+
+Límites conocidos: el celular guarda un solo pedido sin confirmar a la vez, y si además hay
+que renovar la sesión, una acción puede tardar unos 30 segundos en avisar, no 15.

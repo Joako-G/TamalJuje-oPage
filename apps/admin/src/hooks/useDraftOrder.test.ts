@@ -34,6 +34,41 @@ describe('useDraftOrder al reabrir la app', () => {
     expect(JSON.stringify({ ...localStorage })).not.toContain('Luis')
   })
 
+  it('otra ventana no borra el pedido sin confirmar', async () => {
+    const other = await openApp()
+    const sender = await openApp()
+    sender.getState().update({ customer, lines: [line], delivery: 'unconfirmed' })
+    other.getState().update({ customer: { ...customer, name: 'Ana' } })
+    other.getState().reset()
+    expect((await openApp()).getState().idempotencyKey).toBe(sender.getState().idempotencyKey)
+  })
+
+  it('al salir se borra aunque lo haya enviado otra ventana', async () => {
+    const other = await openApp()
+    const sender = await openApp()
+    sender.getState().update({ customer, delivery: 'unconfirmed' })
+    other.getState().clear()
+    expect(JSON.stringify({ ...localStorage })).not.toContain('Luis')
+  })
+
+  // Con la clave vieja, si otra ventana guardó el original, la base devolvería ese pedido.
+  it('al volver a editar después de un rechazo usa otra clave y conserva los datos', async () => {
+    const draft = await openApp()
+    draft.getState().update({ customer, lines: [line], delivery: 'unconfirmed' })
+    const { idempotencyKey } = draft.getState()
+    draft.getState().unlock()
+    expect(draft.getState()).toMatchObject({ customer, lines: [line], delivery: 'editing' })
+    expect(draft.getState().idempotencyKey).not.toBe(idempotencyKey)
+    expect(JSON.stringify({ ...localStorage })).not.toContain('Luis')
+  })
+
+  it.each(['{roto', 'null', '{}'])('ignora un contenido guardado que no sirve: %s', async (content) => {
+    const before = await openApp()
+    before.getState().update({ customer, delivery: 'unconfirmed' })
+    for (const key of Object.keys(localStorage)) localStorage.setItem(key, content)
+    expect((await openApp()).getState()).toMatchObject({ delivery: 'editing', lines: [] })
+  })
+
   it('al terminar no queda nada del pedido', async () => {
     const before = await openApp()
     before.getState().update({ customer, lines: [line], delivery: 'unconfirmed' })

@@ -26,7 +26,7 @@ const PAYMENTS: { value: PaymentMethod | 'NONE'; label: string }[] = [
 
 export function NewOrderPage() {
   const { catalog, error: catalogError, reload } = useCatalog()
-  const { idempotencyKey, lines, customer, channel, paymentMethod, delivery, update, reset } = useDraftOrder()
+  const { idempotencyKey, lines, customer, channel, paymentMethod, delivery, update, unlock, reset } = useDraftOrder()
   const [error, setError] = useState<string | null>(null)
   const [created, setCreated] = useState<CreatedOrder | null>(null)
 
@@ -56,7 +56,10 @@ export function NewOrderPage() {
       window.scrollTo({ top: 0 })
     } catch (cause) {
       setError(errorMessage(cause, 'No se pudo crear el pedido. Volver a intentar.'))
-      if (isSameDraft()) update({ delivery: confirmsNotSaved(cause, isRetry) ? 'editing' : 'unconfirmed' })
+      if (isSameDraft()) {
+        if (confirmsNotSaved(cause, isRetry)) unlock()
+        else update({ delivery: 'unconfirmed' })
+      }
       // El rechazo más común es un plato o una guarnición que se acaba de agotar.
       void reload()
     }
