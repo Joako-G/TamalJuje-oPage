@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Catalog, Dish } from '../domain/catalog'
@@ -88,6 +88,60 @@ describe('NewOrderPage', () => {
     expect(createOrder).not.toHaveBeenCalled()
   })
 
+  it('no deja cambiar el pedido mientras se está enviando', async () => {
+    const user = await openPage()
+    let finish: (order: ordersService.CreatedOrder) => void = () => undefined
+    createOrder.mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    await user.click(screen.getByRole('button', { name: 'Agregar Tamal' }))
+    await fillCustomer(user)
+    await user.click(screen.getByRole('button', { name: 'Crear pedido' }))
+    expect(screen.getByRole('button', { name: 'Agregar Tamal' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Sumar un Tamal' })).toBeDisabled()
+    expect(screen.getByLabelText('Nombre')).toBeDisabled()
+    finish({ number: 41, total: 3000 })
+    expect(await screen.findByText(/Pedido #41 creado/)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Agregar Tamal' })).toBeEnabled()
+  })
+
+  it('si no se sabe si se guardó, exige reintentar igual antes de cambiarlo', async () => {
+    const user = await openPage()
+    createOrder.mockRejectedValueOnce({ code: '', message: 'TypeError: Failed to fetch' })
+    await user.click(screen.getByRole('button', { name: 'Agregar Tamal' }))
+    await fillCustomer(user)
+    await user.click(screen.getByRole('button', { name: 'Crear pedido' }))
+    expect(await screen.findByText(/No se sabe si el pedido llegó a guardarse/)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Agregar Tamal' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Efectivo' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await screen.findByText(/Pedido #41 creado/)
+    expect(createOrder.mock.calls[1][0]).toEqual(createOrder.mock.calls[0][0])
+    expect(screen.getByRole('button', { name: 'Agregar Tamal' })).toBeEnabled()
+  })
+
+  it('una respuesta tardía no toca el pedido siguiente', async () => {
+    const user = await openPage()
+    let fail: (error: unknown) => void = () => undefined
+    createOrder.mockReturnValue(new Promise((_resolve, reject) => { fail = reject }))
+    await user.click(screen.getByRole('button', { name: 'Agregar Tamal' }))
+    await fillCustomer(user)
+    await user.click(screen.getByRole('button', { name: 'Crear pedido' }))
+    act(() => useDraftOrder.getState().reset())
+    await act(async () => fail({ code: '', message: 'Failed to fetch' }))
+    expect(useDraftOrder.getState().delivery).toBe('editing')
+  })
+
+  it('si la base lo rechazó, se puede corregir', async () => {
+    const user = await openPage()
+    createOrder.mockRejectedValueOnce({ code: '22023', message: 'Guarnición no disponible' })
+    await user.click(screen.getByRole('button', { name: 'Agregar Tamal' }))
+    await fillCustomer(user)
+    await user.click(screen.getByRole('button', { name: 'Crear pedido' }))
+    await screen.findByRole('alert')
+    expect(screen.getByRole('button', { name: 'Agregar Tamal' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Crear pedido' })).toBeEnabled()
+  })
+
   it('reintenta con la misma clave y la cambia recién en el pedido siguiente', async () => {
     const user = await openPage()
     createOrder.mockRejectedValueOnce({ code: '', message: 'TypeError: Failed to fetch' })
@@ -98,7 +152,7 @@ describe('NewOrderPage', () => {
     const form = screen.getByRole('form', { name: 'Datos del pedido' })
     expect(within(form).getByText('Tamal')).toBeVisible()
 
-    await user.click(screen.getByRole('button', { name: 'Crear pedido' }))
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
     await screen.findByText(/Pedido #41 creado/)
     await user.click(screen.getByRole('button', { name: 'Agregar Tamal' }))
     await fillCustomer(user)

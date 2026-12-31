@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Catalog } from '../domain/catalog'
 import { errorMessage } from '../lib/errors'
 import { fetchCatalog } from '../services/catalogService'
@@ -6,13 +6,18 @@ import { fetchCatalog } from '../services/catalogService'
 export function useCatalog() {
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const lastRequest = useRef(0)
 
   const reload = useCallback(async () => {
+    const request = ++lastRequest.current
     try {
-      setCatalog(await fetchCatalog())
+      const next = await fetchCatalog()
+      // Una respuesta vieja que llega tarde no puede pisar a una más nueva.
+      if (request !== lastRequest.current) return
+      setCatalog(next)
       setError(null)
     } catch (cause) {
-      setError(errorMessage(cause, 'No se pudo cargar el menú.'))
+      if (request === lastRequest.current) setError(errorMessage(cause, 'No se pudo cargar el menú.'))
     }
   }, [])
 

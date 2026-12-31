@@ -15,6 +15,12 @@ interface Draft {
   channel: StaffChannel
   /** null: queda sin pagar. */
   paymentMethod: PaymentMethod | null
+  /**
+   * sending: se está enviando. unconfirmed: se envió y no se sabe si se guardó.
+   * En los dos casos el pedido no se puede cambiar: ante una clave repetida la base
+   * devuelve el pedido original e ignora los cambios.
+   */
+  delivery: 'editing' | 'sending' | 'unconfirmed'
 }
 
 interface DraftStore extends Draft {
@@ -24,6 +30,7 @@ interface DraftStore extends Draft {
 
 const newDraft = (): Draft => ({
   idempotencyKey: crypto.randomUUID(), lines: [], customer: EMPTY_CUSTOMER, channel: 'MOSTRADOR', paymentMethod: null,
+  delivery: 'editing',
 })
 
 /** Vive fuera de la pantalla para no perder el pedido al ir a mirar la lista. */

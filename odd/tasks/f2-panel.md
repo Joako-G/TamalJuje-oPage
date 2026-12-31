@@ -153,3 +153,26 @@ migración en el remoto, `pnpm types:supabase` no debería producir diferencias.
 
 La migración `202612300001` no está aplicada en el proyecto remoto. Sin ella el panel no
 carga el menú, porque lee `sides.is_extra`.
+
+**L7 — Verificación independiente y correcciones (2026-12-30)**
+
+Un verificador independiente revisó S1–S10 y comparó `private.create_order` con la versión
+anterior: 14 entradas, sin cambios de comportamiento fuera de `extra_side_id`. Encontró un
+bloqueante en S7: ante una clave repetida la base devuelve el pedido original, así que lo
+que se agregaba después de un corte, o durante el envío, se perdía con un mensaje de éxito.
+
+- El borrador queda bloqueado mientras se envía. Si no se sabe si se guardó, solo se puede
+  reintentar igual o vaciar. Probado en el navegador perdiendo la respuesta a propósito: un
+  solo pedido en la base.
+- Una lectura vieja del catálogo ya no pisa un cambio más nuevo.
+- Safari informa los cortes como "Load failed": ahora también se muestra "Sin conexión".
+- Al salir se borra el pedido a medio cargar.
+
+**L8 — Observaciones abiertas (2026-12-30)**
+
+- Un pedido pagado que se cancela queda `PAGADO`, y el panel no permite registrar la
+  devolución. Falta definir la regla.
+- En la imagen local `supabase/postgres:17.6.1.104`, llamar desde `psql` a
+  `staff_directory()` con `set local role anon` cerró el servidor con una falla de
+  segmentación. Por la API, la misma llamada y la de `claim_order` responden 401 sin caída.
+  La causa no está determinada y no se probó en el remoto.

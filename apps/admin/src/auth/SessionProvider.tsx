@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useDraftOrder } from '../hooks/useDraftOrder'
 import { supabase } from '../lib/supabase'
 import { fetchStaffMember, type StaffMember } from '../services/staffService'
 import { SessionContext, type SessionState } from './sessionContext'
@@ -14,6 +15,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       setUserId(session?.user.id ?? null)
+      // Quien ingrese después en este celular no tiene que ver los datos de otro cliente.
+      if (!session) useDraftOrder.getState().reset()
     })
     return () => data.subscription.unsubscribe()
   }, [])

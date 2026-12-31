@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Catalog } from '../domain/catalog'
@@ -34,6 +34,21 @@ describe('CatalogPage', () => {
     expect(service[method]).toHaveBeenCalledWith(id, false)
     expect(screen.getByRole('switch', { name })).not.toBeChecked()
     expect(screen.getAllByRole('switch').filter((item) => item.getAttribute('aria-checked') === 'false')).toHaveLength(1)
+  })
+
+  it('una lectura vieja que llega tarde no pisa el cambio', async () => {
+    const user = userEvent.setup()
+    render(<CatalogPage />)
+    const name = 'Tamal: Activo'
+    const toggle = await screen.findByRole('switch', { name })
+    let resolveOld: (value: Catalog) => void = () => undefined
+    service.fetchCatalog.mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve }))
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    service.fetchCatalog.mockResolvedValue(catalog(false, true, true))
+    await user.click(toggle)
+    expect(screen.getByRole('switch', { name })).not.toBeChecked()
+    await act(async () => resolveOld(catalog(true, true, true)))
+    expect(screen.getByRole('switch', { name })).not.toBeChecked()
   })
 
   it('si la base lo rechaza, avisa y el interruptor queda como estaba', async () => {

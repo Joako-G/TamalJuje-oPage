@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { SessionProvider } from './auth/SessionProvider'
+import { useDraftOrder } from './hooks/useDraftOrder'
 
 type AuthCallback = (event: string, session: { user: { id: string } } | null) => void
 
@@ -79,6 +80,16 @@ describe('acceso al panel', () => {
     await logIn()
     await screen.findByRole('heading', { name: 'Pedidos' })
     expect(screen.queryByRole('link', { name: 'Menú' }) !== null).toBe(visible)
+  })
+
+  it('al salir borra el pedido a medio cargar', async () => {
+    mocks.staffRow.mockResolvedValue(row())
+    renderApp()
+    const user = await logIn()
+    useDraftOrder.getState().update({ customer: { name: 'Luis', lastname: 'Vera', phone: '', notes: '' } })
+    await user.click(await screen.findByRole('button', { name: 'Salir' }))
+    await screen.findByRole('button', { name: 'Ingresar' })
+    expect(useDraftOrder.getState().customer.name).toBe('')
   })
 
   it('avisa cuando las credenciales no son válidas', async () => {
