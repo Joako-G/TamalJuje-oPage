@@ -42,7 +42,8 @@ pnpm check          # lint, tests y build de todo el monorepo
 
 ## Variables de entorno
 
-Cada app tiene su propio archivo `.env`, que no se versiona. Ninguna app del frontend
+Cada app tiene su propio archivo `.env`, que no se versiona. El del panel se arma copiando
+`apps/admin/.env.example`, con los mismos valores que usa la web pública. Ninguna app del frontend
 debe contener la clave `service_role` de Supabase.
 
 ## Despliegue

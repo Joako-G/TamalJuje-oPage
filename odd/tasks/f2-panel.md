@@ -94,11 +94,11 @@ El panel cambia pedidos únicamente por RPC, nunca escribiendo en las tablas.
 
 | ID | Specs | Ruta | Estado | Evidencia |
 | --- | --- | --- | --- | --- |
-| T1 | S3, S4, S7 | inline | pendiente | |
-| T2 | S2, S9 | inline | pendiente | |
-| T3 | S3, S4, S5, S6, S10 | inline | pendiente | |
-| T4 | S7, S10 | inline | pendiente | |
-| T5 | S8 | inline | pendiente | |
+| T1 | S3, S4, S7 | inline | hecho | `21ef1d1`; `panel_support.test.sql`, 14 tests |
+| T2 | S2, S9 | inline | hecho | `88b4c10`; `App.test.tsx` |
+| T3 | S3, S4, S5, S6, S10 | inline | hecho | `e9d34e6`; `order.test.ts`, `OrdersPage.test.tsx` |
+| T4 | S7, S10 | inline | hecho | `5bb55c8`, `0d10f06`; `draftOrder.test.ts`, `NewOrderPage.test.tsx` |
+| T5 | S8 | inline | hecho | `5ed95a7`; `CatalogPage.test.tsx` |
 
 - **T1** — Migración: `staff_directory`, `sides.is_extra`, extra en `create_order`, y
   `service_date` con la fecha de Jujuy.
@@ -124,3 +124,32 @@ El panel cambia pedidos únicamente por RPC, nunca escribiendo en las tablas.
 4. `orders`, `order_items` y `order_item_sides` siguen con políticas `for all` para todo el
    personal. Un `PEDIDOS` puede saltearse las RPC con su token. No se cierra acá porque
    rompe la app Expo, que el SDD 12.4 conserva como respaldo hasta la F8.
+
+**L3 — Cómo se verificó sin instalar dependencias (2026-12-30)**
+
+`pnpm install` lo corre la persona. Hasta entonces, lint, tests y build se corrieron en una
+copia fuera del repo enlazada a las dependencias ya instaladas de `apps/web`. Falta repetir
+`pnpm check` en el repo después de instalar, y comitear `pnpm-lock.yaml`.
+
+**L4 — Prueba en el navegador contra la base local (2026-12-30)**
+
+- Login: clave incorrecta, cuenta que no es del personal, y los roles `PEDIDOS` y `CATALOGO`.
+- Un doble clic en "Crear pedido" dejó un solo pedido, con sus guarniciones y el extra.
+- Otra persona tomó y liberó el pedido, y la pantalla abierta cambió sin recargar.
+- Recorrido completo hasta `ENTREGADO`, cobrado por transferencia.
+- Con Realtime detenido, el panel avisó; al volver apareció el pedido creado en el corte.
+- Un `PEDIDOS` no puede cambiar una guarnición ni siquiera llamando a la API.
+
+Esa prueba encontró un error que los tests no veían: `orders.created_at` es `timestamp` sin
+zona y la tarjeta mostraba la hora UTC como si fuera local.
+
+**L5 — Tipos (2026-12-30)**
+
+`database.generated.ts` se completó a mano para conservar el formato del remoto, y el
+compilador confirmó que es idéntico al generado desde la base local. Después de aplicar la
+migración en el remoto, `pnpm types:supabase` no debería producir diferencias.
+
+**L6 — Pendiente**
+
+La migración `202612300001` no está aplicada en el proyecto remoto. Sin ella el panel no
+carga el menú, porque lee `sides.is_extra`.
