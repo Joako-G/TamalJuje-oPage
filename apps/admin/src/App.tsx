@@ -1,6 +1,8 @@
+import { hasStaffRole } from '@tamal/shared'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useSession } from './auth/sessionContext'
 import { Layout, type NavItem } from './components/Layout'
+import { CatalogPage } from './pages/CatalogPage'
 import { LoginPage } from './pages/LoginPage'
 import { NewOrderPage } from './pages/NewOrderPage'
 import { OrdersPage } from './pages/OrdersPage'
@@ -10,6 +12,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Pedidos' },
   { to: '/nuevo', label: 'Nuevo' },
 ]
+const CATALOG_ITEM: NavItem = { to: '/menu', label: 'Menú' }
 
 export default function App() {
   const session = useSession()
@@ -35,15 +38,18 @@ export default function App() {
           <button className="button button-primary" type="button" onClick={session.retry}>Reintentar</button>
         </main>
       )
-    case 'ready':
+    case 'ready': {
+      const canEditCatalog = hasStaffRole(session.staff.role, 'CATALOGO')
       return (
         <Routes>
-          <Route element={<Layout items={NAV_ITEMS} />}>
+          <Route element={<Layout items={canEditCatalog ? [...NAV_ITEMS, CATALOG_ITEM] : NAV_ITEMS} />}>
             <Route index element={<OrdersPage />} />
             <Route path="nuevo" element={<NewOrderPage />} />
+            {canEditCatalog && <Route path="menu" element={<CatalogPage />} />}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
       )
+    }
   }
 }

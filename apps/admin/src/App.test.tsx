@@ -73,6 +73,14 @@ describe('acceso al panel', () => {
     expect(await screen.findByRole('button', { name: 'Ingresar' })).toBeVisible()
   })
 
+  it.each([['PEDIDOS', false], ['CATALOGO', true], ['ADMIN', true]])('con rol %s, ver el menú es %s', async (role, visible) => {
+    mocks.staffRow.mockResolvedValue(row({ role }))
+    renderApp()
+    await logIn()
+    await screen.findByRole('heading', { name: 'Pedidos' })
+    expect(screen.queryByRole('link', { name: 'Menú' }) !== null).toBe(visible)
+  })
+
   it('avisa cuando las credenciales no son válidas', async () => {
     mocks.signInWithPassword.mockResolvedValue({ error: { code: 'invalid_credentials', message: 'Invalid login credentials' } })
     renderApp()

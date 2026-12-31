@@ -29,3 +29,25 @@ export async function fetchCatalog(): Promise<Catalog> {
     })),
   }
 }
+
+/**
+ * RLS no devuelve un error cuando bloquea una actualización: deja cero filas cambiadas.
+ * Pedir la fila de vuelta convierte ese caso en un error visible.
+ */
+function assertUpdated(result: { data: { id: string }[] | null; error: unknown }) {
+  if (result.error) throw result.error
+  if (!result.data?.length) throw Object.assign(new Error('No tiene permiso para cambiar el menú.'), { code: '42501' })
+}
+
+export async function setDishEnabled(id: string, enabled: boolean): Promise<void> {
+  assertUpdated(await supabase.from('dishes').update({ enabled }).eq('id', id).select('id'))
+}
+
+/** Descartable: la F4 reemplaza menu_day por el menú con fecha (SDD v2, sección 12.2). */
+export async function setDishMenuDay(id: string, menuDay: boolean): Promise<void> {
+  assertUpdated(await supabase.from('dishes').update({ menu_day: menuDay }).eq('id', id).select('id'))
+}
+
+export async function setSideAvailable(id: string, isAvailable: boolean): Promise<void> {
+  assertUpdated(await supabase.from('sides').update({ is_available: isAvailable }).eq('id', id).select('id'))
+}
