@@ -1,0 +1,19 @@
+.page { display: grid; gap: 1.5rem; }
+
+.list { display: grid; gap: 0.5rem; list-style: none; }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.switches { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+
+.section { display: grid; gap: 0.75rem; }

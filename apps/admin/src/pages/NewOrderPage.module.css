@@ -1,0 +1,35 @@
+.page { display: grid; gap: 1.5rem; }
+
+.columns {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 56rem) {
+  .columns { grid-template-columns: 1.2fr 1fr; }
+}
+
+.dishes, .lines { display: grid; gap: 0.75rem; list-style: none; }
+
+.form { display: grid; gap: 1rem; }
+
+.lockable { display: grid; gap: 1rem; min-width: 0; border: 0; }
+.lockable:disabled { opacity: 0.6; }
+
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.quantity { display: flex; align-items: center; gap: 0.5rem; }
+.quantity button { min-width: var(--tap); }
+.quantity span { min-width: 1.5rem; text-align: center; font-weight: 700; }
+
+.total { display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: 700; }
+
+.created { border-color: var(--ok); color: var(--ok); }

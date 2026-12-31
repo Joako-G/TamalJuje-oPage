@@ -156,6 +156,12 @@ pidió el cliente, que es un dato de negocio.
 | --- | --- | --- |
 | `sides_mode` | `text not null default 'ALL'` | `ALL` ofrece todas las guarniciones del día; `RESTRICTED` ofrece solo las de `dish_sides` |
 
+**`sides`**
+
+| Columna | Tipo | Detalle |
+| --- | --- | --- |
+| `is_extra` | `boolean not null default false` | Marca la guarnición que se agrega como extra, hoy el chuño |
+
 **`dish_sides`**
 
 | Columna | Tipo | Detalle |
@@ -400,8 +406,8 @@ técnica.
 | Fase | Contenido | Resultado |
 | --- | --- | --- |
 | ~~**F1**~~ | ~~Migración de roles, `prepared_by`, `payment_method`, `order_channel`. RLS y RPC por rol. Quitar el límite de tres operadores.~~ | **Hecha.** Aplicada y verificada contra el proyecto |
-| **F1.5** | `packages/shared`: `tsconfig.json`, script `check` y typescript como devDependency | La verificación cubre el paquete antes de que el panel lo importe |
-| **F2** | `apps/admin`: login, lista de pedidos en tiempo real, estados, "Yo lo preparo", liberar, confirmar pago, **carga manual de pedidos** y los **tres interruptores de catálogo** (plato activo, plato en el menú del día, guarnición disponible) | El local puede correr un día entero |
+| ~~**F1.5**~~ | ~~`packages/shared`: `tsconfig.json`, script `check` y typescript como devDependency~~ | **Hecha** |
+| **F2** | **Implementada, falta usarla en el local.** `apps/admin`: login, lista de pedidos en tiempo real, estados, "Yo lo preparo", liberar, confirmar pago, **carga manual de pedidos** y los **tres interruptores de catálogo** (plato activo, plato en el menú del día, guarnición disponible) | El local puede correr un día entero |
 | ~~**F3**~~ | ~~Carga manual de pedidos en el panel~~ | **Absorbida por la F2** |
 | **F4** | Menú del día por fecha, guarniciones por día, buscador, plantilla de fin de semana, agotados, **y el alta y edición de platos y guarniciones con foto** | Se reemplaza el booleano `menu_day` |
 | **F5** | `sides_mode`, `replaces_side_id` y `dish_options`. Adaptar la web pública | Los picantes y el adorno funcionan bien |

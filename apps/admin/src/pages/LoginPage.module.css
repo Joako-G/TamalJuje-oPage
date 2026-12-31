@@ -1,0 +1,12 @@
+.form {
+  width: min(22rem, 100%);
+  display: grid;
+  gap: 1rem;
+  text-align: left;
+}
+
+.logo {
+  width: 8rem;
+  height: 8rem;
+  border-radius: 50%;
+}

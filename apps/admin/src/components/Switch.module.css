@@ -1,0 +1,38 @@
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  padding: 0 0.25rem;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.switch:disabled { opacity: 0.5; cursor: progress; }
+
+.track {
+  width: 3rem;
+  height: 1.75rem;
+  padding: 0.1875rem;
+  background: var(--border);
+  border-radius: 999px;
+  transition: background 0.15s;
+}
+
+.track::before {
+  content: '';
+  display: block;
+  width: 1.375rem;
+  height: 1.375rem;
+  background: var(--text);
+  border-radius: 50%;
+  transition: transform 0.15s;
+}
+
+.switch[aria-checked='true'] .track { background: var(--accent); }
+.switch[aria-checked='true'] .track::before { transform: translateX(1.25rem); }
+
+@media (prefers-reduced-motion: reduce) {
+  .track, .track::before { transition: none; }
+}
