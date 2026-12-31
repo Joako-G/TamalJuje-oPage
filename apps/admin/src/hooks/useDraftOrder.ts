@@ -38,29 +38,38 @@ const newDraft = (): Draft => ({
   delivery: 'editing',
 })
 
-const STORAGE_KEY = 'tamal-pedido-sin-confirmar'
+/** Una entrada por pedido: dos ventanas pueden tener cada una el suyo sin confirmar. */
+const STORAGE_PREFIX = 'tamal-pedido-sin-confirmar:'
 
-function readPending(): Draft | null {
+type PendingDraft = Omit<Draft, 'delivery'> & { savedAt: number }
+
+const pendingKeys = () => Object.keys(localStorage).filter((key) => key.startsWith(STORAGE_PREFIX))
+
+function parsePending(key: string): PendingDraft | null {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Draft | null
-    if (!saved?.idempotencyKey || !Array.isArray(saved.lines) || !saved.customer) return null
-    return { ...saved, delivery: 'unconfirmed' }
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as PendingDraft | null
+    return saved?.idempotencyKey && Array.isArray(saved.lines) && saved.customer ? saved : null
   } catch {
     return null
   }
 }
 
-function savePending({ idempotencyKey, lines, customer, channel, paymentMethod, delivery }: Draft) {
+/** El más viejo primero; si hay otro, aparece la próxima vez que se abra la app. */
+function readPending(): Draft | null {
+  const [oldest] = pendingKeys().map(parsePending).filter((saved) => saved !== null)
+    .sort((a, b) => a.savedAt - b.savedAt)
+  if (!oldest) return null
+  const { idempotencyKey, lines, customer, channel, paymentMethod } = oldest
+  return { idempotencyKey, lines, customer, channel, paymentMethod, delivery: 'unconfirmed' }
+}
+
+function savePending({ idempotencyKey, lines, customer, channel, paymentMethod }: Draft) {
+  const pending: PendingDraft = { idempotencyKey, lines, customer, channel, paymentMethod, savedAt: Date.now() }
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ idempotencyKey, lines, customer, channel, paymentMethod, delivery }))
+    localStorage.setItem(STORAGE_PREFIX + idempotencyKey, JSON.stringify(pending))
   } catch {
     // Sin lugar para guardarlo el pedido se envía igual; solo se pierde la copia.
   }
-}
-
-/** Solo borra el propio: otra ventana puede tener el suyo todavía sin confirmar. */
-function forgetPending(idempotencyKey: string) {
-  if (readPending()?.idempotencyKey === idempotencyKey) localStorage.removeItem(STORAGE_KEY)
 }
 
 /**
@@ -78,11 +87,11 @@ export const useDraftOrder = create<DraftStore>()((set) => ({
   reset: () => set(newDraft()),
   clear: () => {
     set(newDraft())
-    localStorage.removeItem(STORAGE_KEY)
+    pendingKeys().forEach((key) => localStorage.removeItem(key))
   },
 }))
 
 useDraftOrder.subscribe((draft, previous) => {
   if (draft.delivery !== 'editing') savePending(draft)
-  else if (previous.delivery !== 'editing') forgetPending(previous.idempotencyKey)
+  else if (previous.delivery !== 'editing') localStorage.removeItem(STORAGE_PREFIX + previous.idempotencyKey)
 })

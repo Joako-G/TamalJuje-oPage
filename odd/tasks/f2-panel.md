@@ -199,7 +199,9 @@ admite `NONE` o `REQUIRED`.
 Confirmó los cuatro puntos y encontró un bloqueante: con el panel abierto en dos ventanas,
 editar en una borraba el pedido sin confirmar que había guardado la otra. Corregido:
 
-- Cada ventana borra solo su propio pedido guardado, y al salir se borra cualquiera.
+- Cada pedido sin confirmar se guarda por separado, así que una ventana no toca el de otra
+  aunque envíe el suyo. Al salir se borran todos. La primera corrección usaba un único lugar
+  de guardado y la segunda comprobación mostró que no alcanzaba.
 - Después de un rechazo que confirma que no se guardó, el pedido sigue con otra clave.
 - Sin sesión, el cliente de Supabase consultaba como anónimo y la lista habría quedado vacía.
   Ahora no consulta y avisa que no hay conexión.
@@ -208,5 +210,9 @@ editar en una borraba el pedido sin confirmar que había guardado la otra. Corre
 
 Probado en el navegador con dos ventanas reales y una respuesta perdida: un solo pedido.
 
-Límites conocidos: el celular guarda un solo pedido sin confirmar a la vez, y si además hay
-que renovar la sesión, una acción puede tardar unos 30 segundos en avisar, no 15.
+Límites conocidos:
+
+- Si hay dos pedidos sin confirmar, al abrir aparece el más viejo; el otro, la próxima vez.
+- Si además hay que renovar la sesión, una acción puede tardar unos 30 segundos en avisar.
+- Con el mismo pedido sin confirmar en dos ventanas, si la base lo rechaza en una, se corrige y
+  se envía, y después se reintenta en la otra, quedan dos pedidos.

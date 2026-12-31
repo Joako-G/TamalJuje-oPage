@@ -43,6 +43,31 @@ describe('useDraftOrder al reabrir la app', () => {
     expect((await openApp()).getState().idempotencyKey).toBe(sender.getState().idempotencyKey)
   })
 
+  it('otra ventana que envía su propio pedido tampoco lo borra', async () => {
+    const other = await openApp()
+    const sender = await openApp()
+    sender.getState().update({ customer, lines: [line], delivery: 'unconfirmed' })
+    other.getState().update({ customer: { ...customer, name: 'Ana' }, lines: [line], delivery: 'sending' })
+    other.getState().reset()
+    expect((await openApp()).getState()).toMatchObject({
+      idempotencyKey: sender.getState().idempotencyKey, customer, delivery: 'unconfirmed',
+    })
+  })
+
+  it('con dos pedidos sin confirmar recupera primero el más viejo y después el otro', async () => {
+    vi.useFakeTimers({ now: 1000 })
+    const first = await openApp()
+    const second = await openApp()
+    first.getState().update({ customer, lines: [line], delivery: 'unconfirmed' })
+    vi.setSystemTime(2000)
+    second.getState().update({ customer: { ...customer, name: 'Ana' }, lines: [line], delivery: 'unconfirmed' })
+    vi.useRealTimers()
+    const reopened = await openApp()
+    expect(reopened.getState().customer.name).toBe('Luis')
+    reopened.getState().reset()
+    expect((await openApp()).getState().customer.name).toBe('Ana')
+  })
+
   it('al salir se borra aunque lo haya enviado otra ventana', async () => {
     const other = await openApp()
     const sender = await openApp()
