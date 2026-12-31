@@ -94,6 +94,10 @@ Los roles son acumulativos: `CATALOGO` puede todo lo de `PEDIDOS`, y `ADMIN` pue
   sesión puede llamar a la API directamente con su token.
 - Las funciones `security definer` evitan las políticas RLS, así que cada una tiene que
   verificar el rol por su cuenta.
+- **Los pedidos solo cambian por las RPC.** El personal lee `orders`, `order_items`,
+  `order_item_sides` y los historiales, pero nadie los escribe directo, tampoco un `ADMIN`:
+  así ninguna acción saltea las reglas ni queda sin registrar. El catálogo sí se edita sobre
+  las tablas, con políticas por rol.
 - Se permiten **como máximo 3 usuarios `ADMIN` activos**. Los otros dos roles no tienen
   límite. Esto reemplaza el límite global actual de tres operadores.
 
@@ -453,9 +457,12 @@ cerrarlo antes: hecho ahora, el panel nace cubierto; hecho después, hay que vol
 
 ### 12.4 Por qué la F8 espera
 
-La app Expo ya no se usa, pero sigue siendo el único cliente administrativo que funciona.
-Retirarla antes de que el panel aguante una semana real deja al local sin salida si algo
-del panel no sirve. No cuesta nada que la carpeta siga ahí.
+La app Expo ya no se usa y desde `202612300002_orders_rpc_only.sql` tampoco puede cambiar
+pedidos, porque escribe directo en las tablas. Se decidió así porque mantener ese permiso
+dejaba que un `PEDIDOS` entregara sin pago o borrara pedidos con el token de su sesión.
+
+Ya no sirve de respaldo para operar. La carpeta queda como referencia hasta que el panel
+aguante una semana real, y no cuesta nada que siga ahí.
 
 ## 13. Decisiones pendientes
 
