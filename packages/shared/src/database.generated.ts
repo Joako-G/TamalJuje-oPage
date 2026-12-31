@@ -486,6 +486,7 @@ export type Database = {
           created_by: string | null
           id: string
           is_available: boolean
+          is_extra: boolean
           name: string
           updated_at: string
           updated_by: string | null
@@ -497,6 +498,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           is_available?: boolean
+          is_extra?: boolean
           name: string
           updated_at?: string
           updated_by?: string | null
@@ -507,6 +509,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           is_available?: boolean
+          is_extra?: boolean
           name?: string
           updated_at?: string
           updated_by?: string | null
@@ -598,6 +601,13 @@ export type Database = {
       set_staff_role: {
         Args: { p_role: string; p_user_id: string }
         Returns: Json
+      }
+      staff_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          display_name: string
+          user_id: string
+        }[]
       }
       transition_order_status: {
         Args: { p_new_status: string; p_order_id: string }

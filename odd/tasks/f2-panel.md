@@ -1,0 +1,126 @@
+# F2 — Panel de administración
+
+**Objetivo**: la primera entrega usable del panel, según la F2 del
+[SDD v2](../../docs/SDD_V2.md) sección 12: que el local pueda correr un día entero.
+**Rama**: `feature/f2-panel`, apilada sobre `chore/f1-5-check-shared`. **Entrega**: una rama
+con un commit por unidad de trabajo. **Tests**: `vitest` en `apps/admin` y
+`packages/shared`; pgTAP con `supabase test db` para la base.
+
+## Specs
+
+Citas textuales del SDD v2, que el usuario aprobó, salvo donde dice *Derivado*.
+
+### S1 — Alcance
+
+> `apps/admin`: login, lista de pedidos en tiempo real, estados, "Yo lo preparo", liberar,
+> confirmar pago, **carga manual de pedidos** y los **tres interruptores de catálogo**
+> (plato activo, plato en el menú del día, guarnición disponible)
+
+### S2 — Login y sesión
+
+Solo entra personal activo de `staff_members`. *Derivado*: una sesión válida de alguien que
+no es personal activo ve un mensaje claro y puede salir; no ve pedidos.
+
+### S3 — Lista en tiempo real
+
+> Los pedidos nuevos llegan en tiempo real por Supabase Realtime.
+
+*Derivado*: se listan los pedidos sin terminar de cualquier fecha y los terminados de hoy.
+Si se corta la conexión, el panel lo avisa y al volver se pone al día solo.
+
+### S4 — Tarjeta
+
+> Número, canal, quién lo tomó, quién lo prepara, estado de pago, y cada ítem con sus
+> guarniciones, extras y opciones, incluidas las que el cliente rechazó.
+
+Las opciones (`dish_options`) son de la F5 y todavía no existen.
+
+### S5 — Estados
+
+> CONFIRMADO ──"Yo lo preparo"──> EN_PREPARACION ──"Listo"──> LISTO ──"Entregado"──> ENTREGADO
+
+> Quien toca "Yo lo preparo" queda en `prepared_by` y el pedido pasa a `EN_PREPARACION`.
+> Para las demás personas aparece como tomado y no lo pueden agarrar.
+
+> "Liberar" devuelve el pedido a `CONFIRMADO` y deja `prepared_by` en nulo.
+
+Los pedidos web en `PENDIENTE_CONFIRMACION` se aceptan o se rechazan.
+
+### S6 — Pago
+
+> la persona tiene que confirmar el ingreso en la app del banco, no mirar la captura
+
+> Un pedido con `payment_status = 'PENDIENTE'` no puede pasar a `ENTREGADO`, salvo que lo
+> autorice un `ADMIN`.
+
+Cobrar exige elegir el método.
+
+### S7 — Carga manual
+
+Canal `MOSTRADOR` o `WHATSAPP`. Usa `create_staff_order`; el precio lo decide la base. Un
+doble toque o un reintento no duplica el pedido.
+
+> El chuño sigue siendo una guarnición extra (`kind = 'EXTRA'`), como está hoy.
+
+> Las guarniciones con `is_default` aparecen preseleccionadas.
+
+### S8 — Interruptores de catálogo
+
+`dishes.enabled`, `dishes.menu_day` y `sides.is_available`. Los usa `CATALOGO` y `ADMIN`;
+`PEDIDOS` no. El de `menu_day` es descartable por diseño (SDD 12.2).
+
+### S9 — PWA
+
+> Se instala desde el navegador del celular con "Agregar a pantalla de inicio". Queda con
+> ícono y pantalla completa, sin tienda ni APK.
+
+> Conviene pedir `Wake Lock` para que la pantalla no se apague durante el servicio.
+
+### S10 — El cliente nunca decide
+
+El panel cambia pedidos únicamente por RPC, nunca escribiendo en las tablas.
+
+## Supuestos
+
+- **A1 — Marca de guarnición extra.** La app Expo reconoce el chuño por un `id` fijo en el
+  código y la web lo excluye por nombre. Se agrega `sides.is_extra`, y la migración marca la
+  que se llama "Chuño". No modifica el precio, porque eso sigue pendiente (SDD 13.3).
+- **A2 — La web no ofrece el extra.** La Edge Function reenvía los ítems tal cual, así que
+  la base rechaza el extra en pedidos `WEB`.
+- **A3 — PWA sin service worker.** Con el manifiesto alcanza para instalarla, y al no haber
+  caché propia siempre abre la última versión publicada.
+
+## Tasks
+
+| ID | Specs | Ruta | Estado | Evidencia |
+| --- | --- | --- | --- | --- |
+| T1 | S3, S4, S7 | inline | pendiente | |
+| T2 | S2, S9 | inline | pendiente | |
+| T3 | S3, S4, S5, S6, S10 | inline | pendiente | |
+| T4 | S7, S10 | inline | pendiente | |
+| T5 | S8 | inline | pendiente | |
+
+- **T1** — Migración: `staff_directory`, `sides.is_extra`, extra en `create_order`, y
+  `service_date` con la fecha de Jujuy.
+- **T2** — `apps/admin`: esqueleto, manifiesto, login y control de acceso.
+- **T3** — Lista en tiempo real, tarjeta, acciones de estado y de pago.
+- **T4** — Carga manual de pedidos.
+- **T5** — Interruptores de catálogo.
+
+## Log
+
+**L1 — Pedido original del usuario (verbatim, 2026-12-30)**
+
+> listo, ya esta el merge y estoy en main actualizado. Podes implementar el plan completo? y
+> por cada tarea que termines hacer commit o crear una nueva rama si corresponde?
+
+**L2 — Qué le faltaba a la base para el panel (2026-12-30)**
+
+1. Un `PEDIDOS` solo puede leer su propia fila de `staff_members`, así que no podía ver el
+   nombre de quien prepara un pedido, que es lo que pide S4.
+2. `private.create_order` no acepta la guarnición extra, y la app Expo sí la cargaba.
+3. `orders.service_date` usa `CURRENT_DATE` y la base corre en UTC: un pedido tomado en
+   Jujuy desde las 21:00 quedaba con la fecha del día siguiente.
+4. `orders`, `order_items` y `order_item_sides` siguen con políticas `for all` para todo el
+   personal. Un `PEDIDOS` puede saltearse las RPC con su token. No se cierra acá porque
+   rompe la app Expo, que el SDD 12.4 conserva como respaldo hasta la F8.
