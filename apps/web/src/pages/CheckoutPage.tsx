@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BUSINESS } from '../config/business'
-import { normalizeArgentineMobilePhone } from '../domain/phone'
+import { normalizeArgentineMobilePhone } from '@tamal/shared'
 import type { OfficialOrder } from '../domain/reservation'
 import { createWebReservation } from '../service/reservationService'
 import { useCartStore } from '../store/useCartStore'
