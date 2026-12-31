@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { OrderStatus, StaffRole } from '@tamal/shared'
 import { describe, expect, it } from 'vitest'
 import { canCharge, canUndoCharge, groupOrders, orderActions, type Order } from './order'

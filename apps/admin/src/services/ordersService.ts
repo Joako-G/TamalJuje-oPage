@@ -1,4 +1,7 @@
-import type { OrderChannel, OrderStatus, PaymentMethod, PaymentStatus } from '@tamal/shared'
+import {
+  normalizeArgentineMobilePhone, type OrderChannel, type OrderStatus, type PaymentMethod, type PaymentStatus,
+} from '@tamal/shared'
+import { toOrderItems, type DraftCustomer, type DraftLine } from '../domain/draftOrder'
 import type { Order, OrderAction } from '../domain/order'
 import { localDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
@@ -109,4 +112,36 @@ export async function undoCharge(orderId: string): Promise<void> {
     p_order_id: orderId, p_payment_status: 'PENDIENTE',
   })
   if (error) throw error
+}
+
+export interface NewOrder {
+  idempotencyKey: string
+  lines: DraftLine[]
+  customer: DraftCustomer
+  channel: OrderChannel
+  paymentMethod: PaymentMethod | null
+}
+
+export interface CreatedOrder {
+  number: number
+  total: number
+}
+
+export async function createOrder({ idempotencyKey, lines, customer, channel, paymentMethod }: NewOrder): Promise<CreatedOrder> {
+  const { data, error } = await supabase.rpc('create_staff_order', {
+    p_idempotency_key: idempotencyKey,
+    p_customer_name: customer.name.trim(),
+    p_customer_lastname: customer.lastname.trim(),
+    // La función acepta null, pero los tipos generados no lo reflejan en los argumentos.
+    p_customer_phone_e164: normalizeArgentineMobilePhone(customer.phone) as string,
+    p_whatsapp_consent: false,
+    p_notes: customer.notes.trim(),
+    p_items: toOrderItems(lines),
+    p_order_channel: channel,
+    p_paid: paymentMethod !== null,
+    p_payment_method: paymentMethod ?? undefined,
+  })
+  if (error) throw error
+  const order = data as { order_number: number; total: number }
+  return { number: order.order_number, total: order.total }
 }

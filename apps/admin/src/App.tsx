@@ -1,9 +1,15 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useSession } from './auth/sessionContext'
-import { Layout } from './components/Layout'
+import { Layout, type NavItem } from './components/Layout'
 import { LoginPage } from './pages/LoginPage'
+import { NewOrderPage } from './pages/NewOrderPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { signOut } from './services/authService'
+
+const NAV_ITEMS: NavItem[] = [
+  { to: '/', label: 'Pedidos' },
+  { to: '/nuevo', label: 'Nuevo' },
+]
 
 export default function App() {
   const session = useSession()
@@ -32,8 +38,9 @@ export default function App() {
     case 'ready':
       return (
         <Routes>
-          <Route element={<Layout items={[{ to: '/', label: 'Pedidos' }]} />}>
+          <Route element={<Layout items={NAV_ITEMS} />}>
             <Route index element={<OrdersPage />} />
+            <Route path="nuevo" element={<NewOrderPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
