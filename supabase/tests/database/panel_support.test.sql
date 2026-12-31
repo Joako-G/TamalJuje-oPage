@@ -2,7 +2,7 @@
 -- de servicio local. Cubre S4 y S7 de odd/tasks/f2-panel.md.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(17);
 
 create function pg_temp.actuar_como(p_user uuid) returns void language plpgsql as $fn$
 begin
@@ -79,6 +79,17 @@ select lives_ok($$select pg_temp.pedir('22222222-2222-4222-8222-222222222222', n
 select throws_ok($$select public.create_web_reservation(gen_random_uuid(), 'Cliente', 'Web', '+5493885551234', true, null,
     '[{"dish_id":"11111111-1111-4111-8111-111111111111","quantity":1,"side_ids":["33333333-3333-4333-8333-333333333331"],"extra_side_id":"33333333-3333-4333-8333-333333333333"}]'::jsonb)$$,
   '22023', 'El plato no admite guarnición extra', 'un pedido web no puede traer guarnición extra');
+
+-- Una guarnición extra tampoco entra como común: saltearía las dos reglas anteriores.
+select throws_ok($$select public.create_web_reservation(gen_random_uuid(), 'Cliente', 'Web', '+5493885551234', true, null,
+    '[{"dish_id":"11111111-1111-4111-8111-111111111111","quantity":1,"side_ids":["33333333-3333-4333-8333-333333333333"]}]'::jsonb)$$,
+  '22023', 'Guarnición no disponible', 'un pedido web no puede traer el extra como guarnición común');
+select throws_ok($$select public.create_staff_order(gen_random_uuid(), 'Cliente', 'Prueba', null, false, null,
+    '[{"dish_id":"22222222-2222-4222-8222-222222222222","quantity":1,"side_ids":["33333333-3333-4333-8333-333333333333"]}]'::jsonb)$$,
+  '22023', 'Guarnición no disponible', 'un plato que no admite extra no lo acepta como guarnición común');
+select lives_ok($$select public.create_web_reservation(gen_random_uuid(), 'Cliente', 'Web', '+5493885551234', true, null,
+    '[{"dish_id":"11111111-1111-4111-8111-111111111111","quantity":1,"side_ids":["33333333-3333-4333-8333-333333333331"]}]'::jsonb)$$,
+  'un pedido web con una guarnición común se sigue creando');
 
 -- Fecha de servicio.
 select is((select pg_get_expr(d.adbin, d.adrelid) from pg_attrdef d join pg_attribute a

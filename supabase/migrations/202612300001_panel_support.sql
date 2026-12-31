@@ -62,7 +62,7 @@ begin
     insert into public.order_items(order_id,dish_id,quantity,price,subtotal,dish_name,unit_price) values(v_order_id,v_dish.id,v_qty,v_dish.price,v_dish.price*v_qty,v_dish.name,v_dish.price) returning id into v_item_id;
     if cardinality(v_side_ids)>0 then
       for v_side_id in select unnest(v_side_ids) loop
-        select * into v_side from public.sides where id=v_side_id and is_available and archived_at is null;
+        select * into v_side from public.sides where id=v_side_id and not is_extra and is_available and archived_at is null;
         if not found then raise exception 'Guarnición no disponible' using errcode='22023'; end if;
         insert into public.order_item_sides(order_item_id,side_id,side_name,kind,position)
         values(v_item_id,v_side.id,v_side.name,'STANDARD',array_position(v_side_ids,v_side_id));
