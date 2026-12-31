@@ -216,3 +216,16 @@ Límites conocidos:
 - Si además hay que renovar la sesión, una acción puede tardar unos 30 segundos en avisar.
 - Con el mismo pedido sin confirmar en dos ventanas, si la base lo rechaza en una, se corrige y
   se envía, y después se reintenta en la otra, quedan dos pedidos.
+
+**L11 — Segunda revisión y cierre de dependencias (2026-12-30)**
+
+La revisión de Gentle AI aprobó `3431206..cff42ab` sin bloqueantes. Con las dependencias ya
+instaladas, `pnpm check` pasa en el repo (104 tests del panel, 6 de `shared`, 4 de la web) y
+se comiteó `pnpm-lock.yaml`. Esto cierra lo pendiente de L3.
+
+Observaciones abiertas, no bloqueantes:
+
+- Un pedido sin confirmar no vence ni muestra de cuándo es: puede reaparecer otro día, y al
+  reintentarlo se crearía con la fecha de ese día.
+- Si la sesión se pierde sin tocar "Salir", el siguiente en entrar en ese celular ve el pedido
+  sin confirmar. Si la sesión se revoca, en cambio, ese pedido guardado se borra.
