@@ -1,0 +1,141 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SessionContext } from '../auth/sessionContext'
+import type { Order } from '../domain/order'
+import * as ordersService from '../services/ordersService'
+import * as staffService from '../services/staffService'
+import { OrdersPage } from './OrdersPage'
+
+vi.mock('../services/ordersService')
+vi.mock('../services/staffService')
+
+const service = vi.mocked(ordersService)
+let notifyChange: () => void
+let notifyLive: (live: boolean) => void
+
+function order(changes: Partial<Order> = {}): Order {
+  return {
+    id: 'o1', number: 41, status: 'CONFIRMADO', channel: 'WHATSAPP', customer: 'Luis Vera', phone: null, notes: 'Sin sal',
+    total: 11000, paymentStatus: 'PENDIENTE', paymentMethod: null, createdAt: new Date().toISOString(),
+    createdBy: 'berta', preparedBy: null, paymentUpdatedBy: null,
+    items: [{ id: 'i1', dishName: 'Picante', quantity: 2, sides: ['Arroz', 'Papa'], extras: ['Chuño'] }], ...changes,
+  }
+}
+
+function renderPage() {
+  render(
+    <SessionContext value={{ status: 'ready', staff: { userId: 'ana', displayName: 'Ana', role: 'PEDIDOS' } }}>
+      <OrdersPage />
+    </SessionContext>,
+  )
+  return userEvent.setup()
+}
+
+const findCard = () => screen.findByRole('article', { name: /#41 · Luis Vera/ })
+
+describe('OrdersPage', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    service.fetchOrders.mockResolvedValue([order()])
+    service.subscribeToOrders.mockImplementation((onChange, onLive) => {
+      notifyChange = onChange
+      notifyLive = onLive
+      return () => undefined
+    })
+    vi.mocked(staffService.fetchStaffNames).mockResolvedValue(new Map([['ana', 'Ana'], ['berta', 'Berta']]))
+  })
+
+  it('muestra canal, quién lo tomó, pago, guarniciones, extra y notas', async () => {
+    renderPage()
+    const card = await findCard()
+    expect(await within(card).findByText(/WhatsApp.*Lo tomó Berta/)).toBeVisible()
+    expect(within(card).getByText('Sin pagar')).toBeVisible()
+    expect(within(card).getByText('2 × Picante')).toBeVisible()
+    expect(within(card).getByText('Arroz + Papa')).toBeVisible()
+    expect(within(card).getByText('+ Chuño')).toBeVisible()
+    expect(within(card).getByText('Sin sal')).toBeVisible()
+  })
+
+  it('toma un pedido y vuelve a leer la lista', async () => {
+    const user = renderPage()
+    const card = await findCard()
+    service.fetchOrders.mockResolvedValue([order({ status: 'EN_PREPARACION', preparedBy: 'ana' })])
+    await user.click(within(card).getByRole('button', { name: 'Yo lo preparo' }))
+    expect(service.runOrderAction).toHaveBeenCalledWith('o1', 'claim')
+    expect(await screen.findByText('Ana (yo)')).toBeVisible()
+  })
+
+  it('si otra persona lo tomó antes, muestra el motivo y actualiza la tarjeta', async () => {
+    const user = renderPage()
+    const card = await findCard()
+    service.runOrderAction.mockRejectedValue({ code: '55006', message: 'El pedido ya lo tomó otra persona' })
+    service.fetchOrders.mockResolvedValue([order({ status: 'EN_PREPARACION', preparedBy: 'berta' })])
+    await user.click(within(card).getByRole('button', { name: 'Yo lo preparo' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('El pedido ya lo tomó otra persona')
+    expect(await screen.findByText('Berta')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Yo lo preparo' })).not.toBeInTheDocument()
+  })
+
+  it('cobra en efectivo eligiendo el método', async () => {
+    const user = renderPage()
+    await findCard()
+    await user.click(screen.getByRole('button', { name: 'Cobrar' }))
+    await user.click(screen.getByRole('button', { name: 'Efectivo' }))
+    expect(service.chargeOrder).toHaveBeenCalledWith('o1', 'EFECTIVO')
+  })
+
+  it('una transferencia exige confirmar que el dinero ingresó', async () => {
+    const user = renderPage()
+    await findCard()
+    await user.click(screen.getByRole('button', { name: 'Cobrar' }))
+    await user.click(screen.getByRole('button', { name: 'Transferencia' }))
+    expect(service.chargeOrder).not.toHaveBeenCalled()
+    expect(screen.getByText(/Verificar el ingreso en la app del banco/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'El dinero ya ingresó' }))
+    expect(service.chargeOrder).toHaveBeenCalledWith('o1', 'TRANSFERENCIA')
+  })
+
+  it('cancelar pide confirmación', async () => {
+    const user = renderPage()
+    await findCard()
+    await user.click(screen.getByRole('button', { name: 'Cancelar pedido' }))
+    expect(service.runOrderAction).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Sí' }))
+    expect(service.runOrderAction).toHaveBeenCalledWith('o1', 'cancel')
+  })
+
+  it('un pedido nuevo aparece solo', async () => {
+    renderPage()
+    await findCard()
+    service.fetchOrders.mockResolvedValue([order(), order({ id: 'o2', number: 42, customer: 'Eva Ríos' })])
+    act(() => notifyChange())
+    expect(await screen.findByRole('article', { name: /#42 · Eva Ríos/ })).toBeVisible()
+  })
+
+  it('avisa el corte de tiempo real y al volver se pone al día', async () => {
+    renderPage()
+    await findCard()
+    act(() => notifyLive(false))
+    expect(screen.getByText(/Sin conexión en tiempo real/)).toBeVisible()
+    const calls = service.fetchOrders.mock.calls.length
+    act(() => notifyLive(true))
+    expect(screen.queryByText(/Sin conexión en tiempo real/)).not.toBeInTheDocument()
+    await waitFor(() => expect(service.fetchOrders.mock.calls.length).toBeGreaterThan(calls))
+  })
+
+  it('una respuesta vieja no pisa a una más nueva', async () => {
+    renderPage()
+    await findCard()
+    let resolveOld: (orders: Order[]) => void = () => undefined
+    service.fetchOrders.mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve }))
+    const calls = service.fetchOrders.mock.calls.length
+    act(() => notifyChange())
+    await waitFor(() => expect(service.fetchOrders.mock.calls.length).toBe(calls + 1))
+    service.fetchOrders.mockResolvedValue([order({ status: 'LISTO' })])
+    act(() => notifyChange())
+    expect(await screen.findByText('Listo', { selector: 'strong' })).toBeVisible()
+    await act(async () => resolveOld([order()]))
+    expect(screen.getByText('Listo', { selector: 'strong' })).toBeVisible()
+  })
+})

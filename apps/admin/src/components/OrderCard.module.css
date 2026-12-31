@@ -1,0 +1,52 @@
+.card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.mine { border-color: var(--accent); }
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.number { font-size: 1.25rem; }
+
+.items {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+.dish { font-size: 1.0625rem; font-weight: 700; }
+.sides { padding-left: 1.75rem; }
+.extra { color: var(--accent); font-weight: 700; }
+
+.notes {
+  padding: 0.5rem 0.75rem;
+  background: var(--surface-raised);
+  border-left: 3px solid var(--warn);
+  overflow-wrap: anywhere;
+}
+
+.payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.paid { color: var(--ok); font-weight: 700; }
+.unpaid { color: var(--warn); font-weight: 700; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useSession } from './auth/sessionContext'
 import { Layout } from './components/Layout'
 import { LoginPage } from './pages/LoginPage'
+import { OrdersPage } from './pages/OrdersPage'
 import { signOut } from './services/authService'
 
 export default function App() {
@@ -32,7 +33,7 @@ export default function App() {
       return (
         <Routes>
           <Route element={<Layout items={[{ to: '/', label: 'Pedidos' }]} />}>
-            <Route index element={<h1>Pedidos</h1>} />
+            <Route index element={<OrdersPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
