@@ -229,3 +229,16 @@ Observaciones abiertas, no bloqueantes:
   reintentarlo se crearía con la fecha de ese día.
 - Si la sesión se pierde sin tocar "Salir", el siguiente en entrar en ese celular ve el pedido
   sin confirmar. Si la sesión se revoca, en cambio, ese pedido guardado se borra.
+
+**L12 — Migración aplicada y permisos de pedidos cerrados (2026-12-30)**
+
+`202612300001` se aplicó en el proyecto remoto, y los tipos generados desde ahí son idénticos
+a los del repo. Cierra L6.
+
+`202612300002_orders_rpc_only.sql` deja a los pedidos con lectura para el personal activo y
+escritura solo por las RPC. Antes, un test con el token de un `PEDIDOS` pudo entregar sin
+pago, marcar un cobro y borrar pedidos. Falta aplicarla en el remoto.
+
+La caída de Postgres de L8 es de la imagen `supabase/postgres:17.6.1.104`: se reproduce en una
+base vacía al llamar desde `psql`, con `set local role`, a cualquier función sin permiso de
+ejecución. Denegar una tabla no la provoca. Los tests usan `has_function_privilege` para eso.
