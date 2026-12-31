@@ -2,7 +2,7 @@ import {
   ORDER_CHANNEL_LABELS, ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, type PaymentMethod,
 } from '@tamal/shared'
 import { useState } from 'react'
-import { canCharge, canUndoCharge, orderActions, type Order, type OrderAction } from '../domain/order'
+import { canCharge, canUndoCharge, isFinished, orderActions, type Order, type OrderAction } from '../domain/order'
 import { formatMoney, formatOrderTime } from '../lib/format'
 import type { StaffMember } from '../services/staffService'
 import { ChargeForm } from './ChargeForm'
@@ -53,6 +53,8 @@ export function OrderCard({ order, staff, names, busy, error, onAction, onCharge
   const preparedBy = personName(order.preparedBy)
   const paidTo = order.paymentStatus === 'PAGADO' ? personName(order.paymentUpdatedBy) : null
   const isMine = order.status === 'EN_PREPARACION' && order.preparedBy === staff.userId
+  const actions = orderActions(order, staff)
+  const waitsForPayment = order.status === 'LISTO' && canCharge(order) && !actions.includes('deliverUnpaid')
   const headingId = `pedido-${order.id}`
 
   return (
@@ -66,10 +68,11 @@ export function OrderCard({ order, staff, names, busy, error, onAction, onCharge
           </p>
           {order.phone && <p><a href={`tel:${order.phone}`} style={{ color: 'var(--info)' }}>{order.phone}</a></p>}
         </div>
-        <strong>{ORDER_STATUS_LABELS[order.status]}</strong>
+        {/* Los pendientes ya están agrupados por estado. */}
+        {isFinished(order) && <strong>{ORDER_STATUS_LABELS[order.status]}</strong>}
       </div>
 
-      {preparedBy && <p>Lo prepara <strong>{preparedBy}</strong></p>}
+      {preparedBy && <p>{order.status === 'EN_PREPARACION' ? 'Lo prepara' : 'Lo preparó'} <strong>{preparedBy}</strong></p>}
 
       <ul className={styles.items}>
         {order.items.map((item) => (
@@ -106,8 +109,10 @@ export function OrderCard({ order, staff, names, busy, error, onAction, onCharge
 
       {error && <p className="error" role="alert">{error}</p>}
 
+      {waitsForPayment && <p className="muted">Falta confirmar el pago para entregar.</p>}
+
       <div className={styles.actions}>
-        {orderActions(order, staff).map((action) => {
+        {actions.map((action) => {
           const { label, question, danger } = ACTION_COPY[action]
           if (question) {
             return (

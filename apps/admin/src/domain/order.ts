@@ -79,13 +79,16 @@ export interface OrderGroup {
 
 const ACTIVE_KEYS = ['PENDIENTE_CONFIRMACION', 'CONFIRMADO', 'EN_PREPARACION', 'LISTO'] as const
 
+export function isFinished(order: Order): boolean {
+  return !ACTIVE_KEYS.some((key) => key === order.status)
+}
+
 export function groupOrders(orders: Order[]): OrderGroup[] {
   const oldestFirst = orders.toSorted((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
-  const isActive = (order: Order) => ACTIVE_KEYS.some((key) => key === order.status)
   return [
     ...ACTIVE_KEYS.map((key) => ({
       key, title: ORDER_STATUS_LABELS[key], orders: oldestFirst.filter((order) => order.status === key),
     })),
-    { key: 'TERMINADOS', title: 'Terminados', orders: oldestFirst.filter((order) => !isActive(order)).toReversed() },
+    { key: 'TERMINADOS', title: 'Terminados', orders: oldestFirst.filter(isFinished).toReversed() },
   ]
 }

@@ -17,6 +17,14 @@ export function localDate(date: Date): string {
   return isoDate.format(date)
 }
 
+/**
+ * orders.created_at es timestamp sin zona y guarda UTC, así que llega sin la marca. Sin
+ * ella el navegador lo leería como hora local.
+ */
+export function utcTimestamp(value: string): string {
+  return /(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}Z`
+}
+
 /** Hora del pedido, con el día adelante si no es de hoy. */
 export function formatOrderTime(createdAt: string, now: Date): string {
   const date = new Date(createdAt)

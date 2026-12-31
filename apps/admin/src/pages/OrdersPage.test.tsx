@@ -96,6 +96,14 @@ describe('OrdersPage', () => {
     expect(service.chargeOrder).toHaveBeenCalledWith('o1', 'TRANSFERENCIA')
   })
 
+  it('explica por qué un pedido listo todavía no se puede entregar', async () => {
+    service.fetchOrders.mockResolvedValue([order({ status: 'LISTO', preparedBy: 'berta' })])
+    renderPage()
+    const card = await findCard()
+    expect(within(card).getByText('Falta confirmar el pago para entregar.')).toBeVisible()
+    expect(within(card).queryByRole('button', { name: 'Entregado' })).not.toBeInTheDocument()
+  })
+
   it('cancelar pide confirmación', async () => {
     const user = renderPage()
     await findCard()
@@ -134,8 +142,8 @@ describe('OrdersPage', () => {
     await waitFor(() => expect(service.fetchOrders.mock.calls.length).toBe(calls + 1))
     service.fetchOrders.mockResolvedValue([order({ status: 'LISTO' })])
     act(() => notifyChange())
-    expect(await screen.findByText('Listo', { selector: 'strong' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: /^Listo/ })).toBeVisible()
     await act(async () => resolveOld([order()]))
-    expect(screen.getByText('Listo', { selector: 'strong' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: /^Listo/ })).toBeVisible()
   })
 })

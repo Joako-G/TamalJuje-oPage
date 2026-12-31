@@ -3,7 +3,7 @@ import {
 } from '@tamal/shared'
 import { toOrderItems, type DraftCustomer, type DraftLine } from '../domain/draftOrder'
 import type { Order, OrderAction } from '../domain/order'
-import { localDate } from '../lib/format'
+import { localDate, utcTimestamp } from '../lib/format'
 import { supabase } from '../lib/supabase'
 
 const ORDER_COLUMNS = `
@@ -39,7 +39,7 @@ export async function fetchOrders(): Promise<Order[]> {
     total: row.total,
     paymentStatus: row.payment_status as PaymentStatus,
     paymentMethod: row.payment_method as PaymentMethod | null,
-    createdAt: row.created_at ?? new Date().toISOString(),
+    createdAt: row.created_at ? utcTimestamp(row.created_at) : new Date().toISOString(),
     createdBy: row.created_by,
     preparedBy: row.prepared_by,
     paymentUpdatedBy: row.payment_updated_by,

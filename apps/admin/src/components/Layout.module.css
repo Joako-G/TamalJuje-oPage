@@ -2,13 +2,15 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
   padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.5rem;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .nav {
@@ -21,7 +23,7 @@
   display: flex;
   align-items: center;
   min-height: var(--tap);
-  padding: 0 0.75rem;
+  padding: 0 0.625rem;
   border-bottom: 3px solid transparent;
   color: var(--text-muted);
   font-weight: 600;
@@ -37,6 +39,13 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .main {

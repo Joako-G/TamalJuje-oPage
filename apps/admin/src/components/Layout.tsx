@@ -22,17 +22,19 @@ export function Layout({ items }: { items: NavItem[] }) {
   return (
     <>
       <header className={styles.header}>
-        <nav className={styles.nav} aria-label="Secciones">
-          {items.map((item) => (
-            <NavLink key={item.to} to={item.to} end className={linkClass}>{item.label}</NavLink>
-          ))}
-        </nav>
-        <div className={styles.user}>
-          <span className="muted">{staff.displayName}</span>
-          <button className="button" type="button"
-            onClick={() => signOut().catch(() => setSignOutFailed(true))}>
-            Salir
-          </button>
+        <div className={styles.bar}>
+          <nav className={styles.nav} aria-label="Secciones">
+            {items.map((item) => (
+              <NavLink key={item.to} to={item.to} end className={linkClass}>{item.label}</NavLink>
+            ))}
+          </nav>
+          <div className={styles.user}>
+            <span className={`muted ${styles.name}`} title={staff.displayName}>{staff.displayName}</span>
+            <button className="button" type="button"
+              onClick={() => signOut().catch(() => setSignOutFailed(true))}>
+              Salir
+            </button>
+          </div>
         </div>
         {signOutFailed && <p className="error" role="alert">No se pudo cerrar la sesión.</p>}
       </header>
