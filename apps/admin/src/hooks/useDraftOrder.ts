@@ -1,5 +1,6 @@
 import type { OrderChannel, PaymentMethod } from '@tamal/shared'
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 import { EMPTY_CUSTOMER, type DraftCustomer, type DraftLine } from '../domain/draftOrder'
 
 export type StaffChannel = Exclude<OrderChannel, 'WEB'>
@@ -33,9 +34,23 @@ const newDraft = (): Draft => ({
   delivery: 'editing',
 })
 
-/** Vive fuera de la pantalla para no perder el pedido al ir a mirar la lista. */
-export const useDraftOrder = create<DraftStore>((set) => ({
-  ...newDraft(),
-  update: (changes) => set(changes),
-  reset: () => set(newDraft()),
-}))
+/**
+ * Vive fuera de la pantalla para no perder el pedido al ir a mirar la lista.
+ *
+ * Desde que se envía y hasta saber si se guardó, también queda en el celular: si el sistema
+ * cierra la app, al volver se reintenta con la misma clave y no se duplica. Antes de enviarlo
+ * no se guarda, porque dos ventanas compartirían la clave y un pedido taparía al otro.
+ */
+export const useDraftOrder = create<DraftStore>()(persist(
+  (set) => ({
+    ...newDraft(),
+    update: (changes) => set(changes),
+    reset: () => set(newDraft()),
+  }),
+  {
+    name: 'tamal-pedido-sin-confirmar',
+    version: 1,
+    partialize: ({ idempotencyKey, lines, customer, channel, paymentMethod, delivery }): Partial<Draft> =>
+      delivery === 'editing' ? {} : { idempotencyKey, lines, customer, channel, paymentMethod, delivery: 'unconfirmed' },
+  },
+))

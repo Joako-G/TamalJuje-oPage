@@ -9,7 +9,7 @@ import { useDraftOrder } from './hooks/useDraftOrder'
 type AuthCallback = (event: string, session: { user: { id: string } } | null) => void
 
 const mocks = vi.hoisted(() => ({
-  auth: { notify: null as null | ((userId: string | null) => void) },
+  auth: { notify: null as null | ((userId: string | null, event?: string) => void) },
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   staffRow: vi.fn(),
@@ -26,8 +26,9 @@ vi.mock('./lib/supabase', () => {
     supabase: {
       auth: {
         onAuthStateChange: (callback: AuthCallback) => {
-          mocks.auth.notify = (userId) => callback('TEST', userId ? { user: { id: userId } } : null)
-          queueMicrotask(() => mocks.auth.notify?.(null))
+          mocks.auth.notify = (userId, event = userId ? 'SIGNED_IN' : 'SIGNED_OUT') =>
+            callback(event, userId ? { user: { id: userId } } : null)
+          queueMicrotask(() => mocks.auth.notify?.(null, 'INITIAL_SESSION'))
           return { data: { subscription: { unsubscribe: () => undefined } } }
         },
         signInWithPassword: mocks.signInWithPassword,
@@ -60,6 +61,7 @@ const row = (changes = {}) => ({
 describe('acceso al panel', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    useDraftOrder.getState().reset()
     mocks.signInWithPassword.mockImplementation(async () => { mocks.auth.notify?.('u1'); return { error: null } })
     mocks.signOut.mockImplementation(async () => { mocks.auth.notify?.(null); return { error: null } })
   })
@@ -90,6 +92,26 @@ describe('acceso al panel', () => {
     await user.click(await screen.findByRole('button', { name: 'Salir' }))
     await screen.findByRole('button', { name: 'Ingresar' })
     expect(useDraftOrder.getState().customer.name).toBe('')
+  })
+
+  it('si no pudo recuperar la sesión al abrir, conserva el pedido sin confirmar', async () => {
+    useDraftOrder.getState().update({ delivery: 'unconfirmed' })
+    renderApp()
+    await screen.findByRole('button', { name: 'Ingresar' })
+    expect(useDraftOrder.getState().delivery).toBe('unconfirmed')
+  })
+
+  it('al volver a entrar con la misma cuenta no muestra el acceso anterior', async () => {
+    mocks.staffRow.mockResolvedValue(row({ active: false }))
+    renderApp()
+    const user = await logIn()
+    await user.click(await screen.findByRole('button', { name: 'Salir' }))
+    let answer: (value: unknown) => void = () => undefined
+    mocks.staffRow.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    await logIn()
+    expect(screen.queryByRole('heading', { name: 'Sin acceso al panel' })).not.toBeInTheDocument()
+    answer(row())
+    expect(await screen.findByRole('heading', { name: 'Pedidos' })).toBeVisible()
   })
 
   it('avisa cuando las credenciales no son válidas', async () => {

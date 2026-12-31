@@ -7,7 +7,7 @@ import { TransferNotice } from '../components/TransferNotice'
 import { addLine, changeQuantity, draftProblem, draftTotal, sellableDishes, type DraftCustomer } from '../domain/draftOrder'
 import { useCatalog } from '../hooks/useCatalog'
 import { useDraftOrder, type StaffChannel } from '../hooks/useDraftOrder'
-import { errorMessage, isServerRejection } from '../lib/errors'
+import { confirmsNotSaved, errorMessage } from '../lib/errors'
 import { formatMoney } from '../lib/format'
 import { createOrder, type CreatedOrder } from '../services/ordersService'
 import styles from './NewOrderPage.module.css'
@@ -48,6 +48,7 @@ export function NewOrderPage() {
 
     // Si la persona salió durante el envío, el borrador ya es otro y no se toca.
     const isSameDraft = () => useDraftOrder.getState().idempotencyKey === idempotencyKey
+    const isRetry = delivery === 'unconfirmed'
     update({ delivery: 'sending' })
     try {
       setCreated(await createOrder({ idempotencyKey, lines, customer, channel, paymentMethod }))
@@ -55,7 +56,7 @@ export function NewOrderPage() {
       window.scrollTo({ top: 0 })
     } catch (cause) {
       setError(errorMessage(cause, 'No se pudo crear el pedido. Volver a intentar.'))
-      if (isSameDraft()) update({ delivery: isServerRejection(cause) ? 'editing' : 'unconfirmed' })
+      if (isSameDraft()) update({ delivery: confirmsNotSaved(cause, isRetry) ? 'editing' : 'unconfirmed' })
       // El rechazo más común es un plato o una guarnición que se acaba de agotar.
       void reload()
     }

@@ -11,12 +11,20 @@ export function isServerRejection(error: unknown): boolean {
     && /^([0-9A-Z]{5}|PGRST\w+)$/.test(String(error.code))
 }
 
+/**
+ * Al reintentar un envío dudoso, un rechazo de permisos o de sesión no dice nada del
+ * primero. El de negocio sí: la base busca la clave del pedido antes de validarlo.
+ */
+export function confirmsNotSaved(error: unknown, isRetry: boolean): boolean {
+  return isServerRejection(error) && (!isRetry || (error as { code: unknown }).code === '22023')
+}
+
 export function errorMessage(error: unknown, fallback: string): string {
   if (typeof error !== 'object' || error === null) return fallback
   const code = 'code' in error ? String(error.code) : ''
   const message = 'message' in error ? String(error.message) : ''
   if (BUSINESS_CODES.has(code) && message) return message
-  // "Load failed" es el texto de Safari.
-  if (/fetch|network|load failed/i.test(message)) return 'Sin conexión. Revisar internet y volver a intentar.'
+  // "Load failed" es el texto de Safari. AbortError: se cumplió el tiempo límite.
+  if (/fetch|network|load failed|AbortError/i.test(message)) return 'Sin conexión. Revisar internet y volver a intentar.'
   return fallback
 }

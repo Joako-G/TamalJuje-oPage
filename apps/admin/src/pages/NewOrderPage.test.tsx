@@ -119,6 +119,24 @@ describe('NewOrderPage', () => {
     expect(screen.getByRole('button', { name: 'Agregar Tamal' })).toBeEnabled()
   })
 
+  it('un rechazo de permisos al reintentar no aclara si el primer envío se guardó', async () => {
+    const user = await openPage()
+    createOrder.mockRejectedValueOnce({ code: '', message: 'TypeError: Failed to fetch' })
+    createOrder.mockRejectedValueOnce({ code: '42501', message: 'Acceso denegado' })
+    createOrder.mockRejectedValueOnce({ code: '22023', message: 'Plato no disponible' })
+    await user.click(screen.getByRole('button', { name: 'Agregar Tamal' }))
+    await fillCustomer(user)
+    await user.click(screen.getByRole('button', { name: 'Crear pedido' }))
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Acceso denegado')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Agregar Tamal' })).toBeDisabled()
+
+    // La base busca la clave antes de validar: este rechazo sí confirma que no se guardó.
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Plato no disponible')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Agregar Tamal' })).toBeEnabled()
+  })
+
   it('una respuesta tardía no toca el pedido siguiente', async () => {
     const user = await openPage()
     let fail: (error: unknown) => void = () => undefined

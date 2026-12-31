@@ -176,3 +176,20 @@ que se agregaba después de un corte, o durante el envío, se perdía con un men
   `staff_directory()` con `set local role anon` cerró el servidor con una falla de
   segmentación. Por la API, la misma llamada y la de `claim_order` responden 401 sin caída.
   La causa no está determinada y no se probó en el remoto.
+
+**L9 — Revisión de Gentle AI y correcciones (2026-12-30)**
+
+La revisión aprobó `3431206` sin bloqueantes. El usuario pidió corregir cuatro observaciones:
+
+- Todo pedido al servidor se cancela a los 15 segundos, y una acción que tarda bloquea solo
+  su tarjeta. Probado en el navegador con una acción colgada: otra tarjeta siguió funcionando.
+- Un pedido enviado sin confirmar queda en el celular hasta saber si se guardó. Probado
+  recargando a mitad del envío: se recuperó y quedó uno solo en la base. Además, un rechazo
+  de permisos al reintentar ya no lo desbloquea, porque no aclara si el primero se guardó.
+- `private.create_order` rechaza una guarnición extra enviada como común. La web ya no la
+  ofrecía. Se corrigió en `202612300001`, que solo estaba aplicada en la base local.
+- Al salir se descarta el resultado del acceso: antes se veía el anterior hasta que
+  terminaba la consulta nueva.
+
+La observación sobre guarniciones opcionales no aplica: `dishes_side_selection_valid` solo
+admite `NONE` o `REQUIRED`.

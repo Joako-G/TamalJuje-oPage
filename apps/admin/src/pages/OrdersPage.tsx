@@ -10,12 +10,17 @@ import styles from './OrdersPage.module.css'
 
 const NO_NAMES = new Map<string, string>()
 
+function without<T>(values: Record<string, T>, key: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(values).filter(([id]) => id !== key))
+}
+
 export function OrdersPage() {
   const staff = useStaff()
   const { orders, error, live, reload } = useOrders()
   const [names, setNames] = useState(NO_NAMES)
-  const [busyId, setBusyId] = useState<string | null>(null)
-  const [failure, setFailure] = useState<{ orderId: string; message: string } | null>(null)
+  // Por pedido: una acción que tarda no puede frenar el resto de la cocina.
+  const [busy, setBusy] = useState<Record<string, true>>({})
+  const [failures, setFailures] = useState<Record<string, string>>({})
 
   useEffect(() => {
     // Sin los nombres el panel sigue sirviendo: la tarjeta dice "otra persona".
@@ -23,16 +28,17 @@ export function OrdersPage() {
   }, [])
 
   async function run(orderId: string, task: () => Promise<void>) {
-    setBusyId(orderId)
-    setFailure(null)
+    setBusy((current) => ({ ...current, [orderId]: true }))
+    setFailures((current) => without(current, orderId))
     try {
       await task()
     } catch (cause) {
-      setFailure({ orderId, message: errorMessage(cause, 'No se pudo completar la acción. Volver a intentar.') })
+      const message = errorMessage(cause, 'No se pudo completar la acción. Volver a intentar.')
+      setFailures((current) => ({ ...current, [orderId]: message }))
     }
     // También después de un rechazo: casi siempre es porque alguien cambió el pedido antes.
     await reload()
-    setBusyId(null)
+    setBusy((current) => without(current, orderId))
   }
 
   function renderCards(list: Order[]) {
@@ -40,8 +46,8 @@ export function OrdersPage() {
       <div className={styles.grid}>
         {list.map((order) => (
           <OrderCard key={order.id} order={order} staff={staff} names={names}
-            busy={busyId !== null}
-            error={failure?.orderId === order.id ? failure.message : null}
+            busy={order.id in busy}
+            error={failures[order.id] ?? null}
             onAction={(action) => run(order.id, () => runOrderAction(order.id, action))}
             onCharge={(method) => run(order.id, () => chargeOrder(order.id, method))}
             onUndoCharge={() => run(order.id, () => undoCharge(order.id))} />

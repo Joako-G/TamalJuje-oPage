@@ -77,6 +77,26 @@ describe('OrdersPage', () => {
     expect(screen.queryByRole('button', { name: 'Yo lo preparo' })).not.toBeInTheDocument()
   })
 
+  it('una acción que tarda no bloquea los demás pedidos ni borra su error', async () => {
+    service.fetchOrders.mockResolvedValue([order(), order({ id: 'o2', number: 42 }), order({ id: 'o3', number: 43 })])
+    service.runOrderAction.mockImplementation(async (id) => {
+      if (id === 'o1') return new Promise(() => undefined)
+      if (id === 'o2') throw { code: '55006', message: 'El pedido ya lo tomó otra persona' }
+    })
+    const user = renderPage()
+    const claim = async (number: number) => within(await screen.findByRole('article', { name: new RegExp(`#${number} `) }))
+      .getByRole('button', { name: 'Yo lo preparo' })
+    await user.click(await claim(41))
+    expect(await claim(41)).toBeDisabled()
+    expect(await claim(42)).toBeEnabled()
+    await user.click(await claim(42))
+    await screen.findByText('El pedido ya lo tomó otra persona')
+    await user.click(await claim(43))
+    expect(service.runOrderAction).toHaveBeenCalledWith('o3', 'claim')
+    expect(screen.getByText('El pedido ya lo tomó otra persona')).toBeVisible()
+    expect(await claim(41)).toBeDisabled()
+  })
+
   it('cobra en efectivo eligiendo el método', async () => {
     const user = renderPage()
     await findCard()
