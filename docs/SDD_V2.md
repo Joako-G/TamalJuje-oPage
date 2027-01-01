@@ -82,6 +82,7 @@ Se elimina el límite de tres operadores. En su lugar hay tres roles.
 | Ver ventas del día y reportes | no | no | sí |
 | Cargar y ver gastos | no | no | sí |
 | Anular un pedido ya entregado | no | no | sí |
+| Revertir el pago de un pedido ya entregado | no | no | sí |
 | Entregar un pedido sin pago confirmado | no | no | sí |
 | Administrar usuarios y roles | no | no | sí |
 
@@ -370,7 +371,8 @@ protección, de menor a mayor:
    `payment_updated_by` y en `order_payment_history`.
 3. **Entrega bloqueada sin pago confirmado.** Un pedido con `payment_status = 'PENDIENTE'`
    no puede pasar a `ENTREGADO`, salvo que lo autorice un `ADMIN`. Esto corta el "ya te
-   transferí" en el mostrador.
+   transferí" en el mostrador. Una vez entregado, solo un `ADMIN` puede volver el pago a
+   `PENDIENTE` o pasarlo a `ANULADO`; si no, alcanzaba con cobrar, entregar y deshacer.
 
 ## 9. Caja
 
