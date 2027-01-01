@@ -259,3 +259,16 @@ El historial de pagos solo anotaba cambios de estado, así que pasar un pedido p
 guarda el método anterior y el nuevo, y con el pedido entregado y pagado reserva ese cambio
 a `ADMIN`. El panel no ofrecía esa acción. `payment_history.test.sql` también cubre que la
 reversión de un `ADMIN` quede a su nombre. Falta aplicarla en el remoto.
+
+**L15 — Migraciones de pagos aplicadas y regla de devolución (2027-01-01)**
+
+`202701010001` y `202701010002` se aplicaron en el proyecto remoto, y sus funciones son
+idénticas a las probadas en la base local. Cierra lo pendiente de L13 y L14.
+
+Decisión del usuario sobre el pedido pagado que se cancela, abierta en L8: la devolución la
+puede registrar cualquier persona del personal. La base ya lo permitía. El panel suma el botón
+"Registrar devolución", que pasa el pago a `ANULADO`, y sigue mostrando el pedido de otro día
+mientras falte devolver.
+
+Los pedidos cargados hasta hoy en el remoto son de prueba. Los platos y las guarniciones son
+reales.

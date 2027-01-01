@@ -2,7 +2,7 @@
 -- ADMIN lo cambia. La caja suma por método, así que un cambio sin registro altera el cierre.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(23);
 
 create function pg_temp.actuar_como(p_user uuid) returns void language plpgsql as $fn$
 begin
@@ -96,6 +96,14 @@ select pg_temp.actuar_como('dddd0001-0000-4000-8000-000000000001');
 select lives_ok(format('select public.set_manual_payment_status(%L, %L, %L)', id, 'PAGADO', 'EFECTIVO'),
   'PEDIDOS cobra un pedido entregado sin pagar') from pedido;
 select is(pg_temp.ultimo(), 'PENDIENTE>PAGADO TRANSFERENCIA>EFECTIVO Pedidos', 'y queda registrado');
+
+-- Si el pedido pagado se cancela, cualquiera del personal registra la devolución.
+select pg_temp.actuar_como('aaaa0001-0000-4000-8000-000000000001');
+select public.transition_order_status(id, 'CANCELADO') from pedido;
+select pg_temp.actuar_como('dddd0001-0000-4000-8000-000000000001');
+select lives_ok(format('select public.set_manual_payment_status(%L, %L)', id, 'ANULADO'),
+  'PEDIDOS registra la devolución de un pedido cancelado') from pedido;
+select is(pg_temp.ultimo(), 'PAGADO>ANULADO EFECTIVO>EFECTIVO Pedidos', 'la devolución queda a su nombre');
 
 select * from finish();
 rollback;

@@ -71,6 +71,11 @@ export function canUndoCharge(order: Order): boolean {
   return order.paymentStatus === 'PAGADO' && IN_PROGRESS.includes(order.status)
 }
 
+/** Un pedido cancelado que sigue pagado es dinero que falta devolver. */
+export function canRefund(order: Order): boolean {
+  return order.paymentStatus === 'PAGADO' && order.status === 'CANCELADO'
+}
+
 export interface OrderGroup {
   key: 'PENDIENTE_CONFIRMACION' | 'CONFIRMADO' | 'EN_PREPARACION' | 'LISTO' | 'TERMINADOS'
   title: string

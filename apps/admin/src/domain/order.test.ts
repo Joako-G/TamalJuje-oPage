@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { OrderStatus, StaffRole } from '@tamal/shared'
 import { describe, expect, it } from 'vitest'
-import { canCharge, canUndoCharge, groupOrders, orderActions, type Order } from './order'
+import { canCharge, canRefund, canUndoCharge, groupOrders, orderActions, type Order } from './order'
 
 const ME = 'yo'
 
@@ -76,6 +76,17 @@ describe('cobro', () => {
     expect(canUndoCharge(order({ paymentStatus: 'PAGADO' }))).toBe(true)
     expect(canUndoCharge(order({ paymentStatus: 'PAGADO', status: 'ENTREGADO' }))).toBe(false)
     expect(canUndoCharge(order())).toBe(false)
+  })
+
+  it('se devuelve el dinero de un pedido pagado que se canceló', () => {
+    expect(canRefund(order({ paymentStatus: 'PAGADO', status: 'CANCELADO' }))).toBe(true)
+  })
+
+  it('no hay nada que devolver si no se pagó, ya se devolvió o el pedido sigue en pie', () => {
+    expect(canRefund(order({ status: 'CANCELADO' }))).toBe(false)
+    expect(canRefund(order({ paymentStatus: 'ANULADO', status: 'CANCELADO' }))).toBe(false)
+    expect(canRefund(order({ paymentStatus: 'PAGADO', status: 'LISTO' }))).toBe(false)
+    expect(canRefund(order({ paymentStatus: 'PAGADO', status: 'ENTREGADO' }))).toBe(false)
   })
 })
 

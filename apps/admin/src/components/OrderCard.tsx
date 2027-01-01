@@ -2,7 +2,7 @@ import {
   ORDER_CHANNEL_LABELS, ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, type PaymentMethod,
 } from '@tamal/shared'
 import { useState } from 'react'
-import { canCharge, canUndoCharge, isFinished, orderActions, type Order, type OrderAction } from '../domain/order'
+import { canCharge, canRefund, canUndoCharge, isFinished, orderActions, type Order, type OrderAction } from '../domain/order'
 import { formatMoney, formatOrderTime } from '../lib/format'
 import type { StaffMember } from '../services/staffService'
 import { ChargeForm } from './ChargeForm'
@@ -39,9 +39,10 @@ interface Props {
   onAction: (action: OrderAction) => void
   onCharge: (method: PaymentMethod) => void
   onUndoCharge: () => void
+  onRefund: () => void
 }
 
-export function OrderCard({ order, staff, names, busy, error, onAction, onCharge, onUndoCharge }: Props) {
+export function OrderCard({ order, staff, names, busy, error, onAction, onCharge, onUndoCharge, onRefund }: Props) {
   const [charging, setCharging] = useState(false)
 
   function personName(id: string | null): string | null {
@@ -100,6 +101,9 @@ export function OrderCard({ order, staff, names, busy, error, onAction, onCharge
         )}
         {canUndoCharge(order) && (
           <ConfirmButton label="Corregir cobro" question="¿Volver a sin pagar?" disabled={busy} onConfirm={onUndoCharge} />
+        )}
+        {canRefund(order) && (
+          <ConfirmButton label="Registrar devolución" question="¿Ya se devolvió el dinero?" disabled={busy} onConfirm={onRefund} />
         )}
       </div>
       {canCharge(order) && charging && (
