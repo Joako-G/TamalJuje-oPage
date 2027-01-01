@@ -251,3 +251,11 @@ activo, solo políticas de lectura y sin privilegios de escritura. Cierra lo pen
 `202701010001_delivered_payment_admin_only.sql` cierra otro hueco: un `PEDIDOS` podía
 marcar el pago, entregar y volver el pago a `PENDIENTE`. Ahora, con el pedido entregado, eso
 es solo de `ADMIN`. El panel ya no ofrecía esa acción. Falta aplicarla en el remoto.
+
+**L14 — Método de pago en el historial (2027-01-01)**
+
+El historial de pagos solo anotaba cambios de estado, así que pasar un pedido pagado de
+`EFECTIVO` a `TRANSFERENCIA` no dejaba registro. `202701010002_payment_method_history.sql`
+guarda el método anterior y el nuevo, y con el pedido entregado y pagado reserva ese cambio
+a `ADMIN`. El panel no ofrecía esa acción. `payment_history.test.sql` también cubre que la
+reversión de un `ADMIN` quede a su nombre. Falta aplicarla en el remoto.

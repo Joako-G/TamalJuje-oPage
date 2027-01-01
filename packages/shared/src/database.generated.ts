@@ -293,32 +293,38 @@ export type Database = {
         Row: {
           changed_by: string | null
           created_at: string
+          from_method: string | null
           from_status: string | null
           id: number
           order_id: string
           reason: string | null
           source: string
+          to_method: string | null
           to_status: string
         }
         ComputedFields: never
         Insert: {
           changed_by?: string | null
           created_at?: string
+          from_method?: string | null
           from_status?: string | null
           id?: never
           order_id: string
           reason?: string | null
           source?: string
+          to_method?: string | null
           to_status: string
         }
         Update: {
           changed_by?: string | null
           created_at?: string
+          from_method?: string | null
           from_status?: string | null
           id?: never
           order_id?: string
           reason?: string | null
           source?: string
+          to_method?: string | null
           to_status?: string
         }
         Relationships: [

@@ -82,7 +82,7 @@ Se elimina el límite de tres operadores. En su lugar hay tres roles.
 | Ver ventas del día y reportes | no | no | sí |
 | Cargar y ver gastos | no | no | sí |
 | Anular un pedido ya entregado | no | no | sí |
-| Revertir el pago de un pedido ya entregado | no | no | sí |
+| Revertir el pago de un pedido ya entregado, o cambiar su método | no | no | sí |
 | Entregar un pedido sin pago confirmado | no | no | sí |
 | Administrar usuarios y roles | no | no | sí |
 
@@ -373,6 +373,9 @@ protección, de menor a mayor:
    no puede pasar a `ENTREGADO`, salvo que lo autorice un `ADMIN`. Esto corta el "ya te
    transferí" en el mostrador. Una vez entregado, solo un `ADMIN` puede volver el pago a
    `PENDIENTE` o pasarlo a `ANULADO`; si no, alcanzaba con cobrar, entregar y deshacer.
+   Tampoco se cambia el método de un pedido entregado y pagado sin ser `ADMIN`, porque la
+   caja suma por método. Uno entregado sin pagar lo cobra cualquiera. Todo cambio de estado
+   o de método queda en `order_payment_history`.
 
 ## 9. Caja
 
