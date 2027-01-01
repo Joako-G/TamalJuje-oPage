@@ -358,6 +358,21 @@ exactamente el problema de los pedidos duplicados que el sistema viene a resolve
 Número, canal, quién lo tomó, quién lo prepara, estado de pago, y cada ítem con sus
 guarniciones, extras y opciones, incluidas las que el cliente rechazó.
 
+### 7.3 Editar un pedido
+
+Cualquier persona del personal edita platos, cantidades y datos del cliente mientras el pedido
+no llegó a `LISTO` y **no está cobrado**. Si ya se cobró, primero se corrige el cobro: así el
+total nunca queda distinto de lo que pagó el cliente.
+
+- Lo que ya estaba pedido conserva su precio y sus guarniciones; solo cambia la cantidad. Lo
+  nuevo sigue las mismas reglas que al crear un pedido y toma el precio del catálogo.
+- Un plato agotado que ya estaba se puede dejar o reducir, pero no sumar.
+- `orders.revision` cuenta las ediciones. Si dos personas editan a la vez, la segunda recibe
+  un aviso en vez de pisar a la primera.
+- Al cobrar, el panel informa el total que se vio en pantalla. Si alguien editó el pedido
+  mientras tanto, la base rechaza el cobro.
+- Cada edición queda en `order_edit_history`, con el pedido antes y después.
+
 ## 8. Pagos y control de transferencias
 
 Un comprobante en captura de pantalla se puede falsificar. Hay tres niveles de

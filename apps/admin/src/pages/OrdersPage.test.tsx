@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SessionContext } from '../auth/sessionContext'
 import type { Order } from '../domain/order'
@@ -18,7 +19,7 @@ function order(changes: Partial<Order> = {}): Order {
   return {
     id: 'o1', number: 41, status: 'CONFIRMADO', channel: 'WHATSAPP', customer: 'Luis Vera', phone: null, notes: 'Sin sal',
     total: 11000, paymentStatus: 'PENDIENTE', paymentMethod: null, createdAt: new Date().toISOString(),
-    createdBy: 'berta', preparedBy: null, paymentUpdatedBy: null,
+    createdBy: 'berta', preparedBy: null, paymentUpdatedBy: null, revision: 0,
     items: [{ id: 'i1', dishName: 'Picante', quantity: 2, sides: ['Arroz', 'Papa'], extras: ['Chuño'] }], ...changes,
   }
 }
@@ -28,6 +29,7 @@ function renderPage() {
     <SessionContext value={{ status: 'ready', staff: { userId: 'ana', displayName: 'Ana', role: 'PEDIDOS' } }}>
       <OrdersPage />
     </SessionContext>,
+    { wrapper: MemoryRouter },
   )
   return userEvent.setup()
 }
@@ -102,7 +104,7 @@ describe('OrdersPage', () => {
     await findCard()
     await user.click(screen.getByRole('button', { name: 'Cobrar' }))
     await user.click(screen.getByRole('button', { name: 'Efectivo' }))
-    expect(service.chargeOrder).toHaveBeenCalledWith('o1', 'EFECTIVO')
+    expect(service.chargeOrder).toHaveBeenCalledWith('o1', 'EFECTIVO', 11000)
   })
 
   it('una transferencia exige confirmar que el dinero ingresó', async () => {
@@ -113,7 +115,7 @@ describe('OrdersPage', () => {
     expect(service.chargeOrder).not.toHaveBeenCalled()
     expect(screen.getByText(/Verificar el ingreso en la app del banco/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'El dinero ya ingresó' }))
-    expect(service.chargeOrder).toHaveBeenCalledWith('o1', 'TRANSFERENCIA')
+    expect(service.chargeOrder).toHaveBeenCalledWith('o1', 'TRANSFERENCIA', 11000)
   })
 
   it('explica por qué un pedido listo todavía no se puede entregar', async () => {
@@ -178,5 +180,16 @@ describe('OrdersPage', () => {
     expect(await screen.findByRole('heading', { name: /^Listo/ })).toBeVisible()
     await act(async () => resolveOld([order()]))
     expect(screen.getByRole('heading', { name: /^Listo/ })).toBeVisible()
+  })
+
+  it('ofrece editar mientras no esté cobrado, y marca los editados', async () => {
+    service.fetchOrders.mockResolvedValue([order({ revision: 1 }), order({ id: 'o2', number: 42, paymentStatus: 'PAGADO' })])
+    renderPage()
+    const card = await findCard()
+    expect(within(card).getByRole('link', { name: 'Editar' })).toHaveAttribute('href', '/pedidos/o1/editar')
+    expect(within(card).getByText('Editado')).toBeVisible()
+    const paid = screen.getByRole('article', { name: /#42/ })
+    expect(within(paid).queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument()
+    expect(within(paid).queryByText('Editado')).not.toBeInTheDocument()
   })
 })
