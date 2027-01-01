@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Switch } from '../components/Switch'
 import { useCatalog } from '../hooks/useCatalog'
 import { errorMessage } from '../lib/errors'
@@ -39,7 +40,10 @@ export function CatalogPage() {
       {catalog && (
         <>
           <section className={styles.section} aria-labelledby="platos">
-            <h2 id="platos">Platos</h2>
+            <div className={styles.heading}>
+              <h2 id="platos">Platos</h2>
+              <Link className="button" to="/menu/platos/nuevo">Nuevo plato</Link>
+            </div>
             <p className="muted">Se venden los platos activos que están en el menú de hoy.</p>
             <ul className={styles.list}>
               {catalog.dishes.map((dish) => (
@@ -53,6 +57,7 @@ export function CatalogPage() {
                       onChange={(value) => change(dish.id, () => setDishMenuDay(dish.id, value))} />
                     <Switch label="Activo" subject={dish.name} checked={dish.enabled} disabled={busy}
                       onChange={(value) => change(dish.id, () => setDishEnabled(dish.id, value))} />
+                    <Link className="button" to={`/menu/platos/${dish.id}`} aria-label={`Editar ${dish.name}`}>Editar</Link>
                   </div>
                   {failureOf(dish.id)}
                 </li>
@@ -60,13 +65,19 @@ export function CatalogPage() {
             </ul>
           </section>
           <section className={styles.section} aria-labelledby="guarniciones">
-            <h2 id="guarniciones">Guarniciones</h2>
+            <div className={styles.heading}>
+              <h2 id="guarniciones">Guarniciones</h2>
+              <Link className="button" to="/menu/guarniciones/nueva">Nueva guarnición</Link>
+            </div>
             <ul className={styles.list}>
               {catalog.sides.map((side) => (
                 <li key={side.id} className={styles.row}>
                   <strong>{side.name}{side.isExtra && ' (extra)'}</strong>
-                  <Switch label="Disponible" subject={side.name} checked={side.isAvailable} disabled={busy}
-                    onChange={(value) => change(side.id, () => setSideAvailable(side.id, value))} />
+                  <div className={styles.switches}>
+                    <Switch label="Disponible" subject={side.name} checked={side.isAvailable} disabled={busy}
+                      onChange={(value) => change(side.id, () => setSideAvailable(side.id, value))} />
+                    <Link className="button" to={`/menu/guarniciones/${side.id}`} aria-label={`Editar ${side.name}`}>Editar</Link>
+                  </div>
                   {failureOf(side.id)}
                 </li>
               ))}

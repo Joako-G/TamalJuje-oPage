@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Catalog } from '../domain/catalog'
 import * as catalogService from '../services/catalogService'
@@ -10,7 +11,7 @@ vi.mock('../services/catalogService')
 const service = vi.mocked(catalogService)
 
 const catalog = (enabled: boolean, menuDay: boolean, isAvailable: boolean): Catalog => ({
-  dishes: [{ id: 'tamal', name: 'Tamal', price: 3000, enabled, menuDay, maxSides: 0, allowsExtra: false, defaultSideIds: [] }],
+  dishes: [{ id: 'tamal', name: 'Tamal', description: '', price: 3000, imageUrl: null, enabled, menuDay, maxSides: 0, allowsExtra: false, defaultSideIds: [] }],
   sides: [{ id: 'papa', name: 'Papa', isAvailable, isExtra: false }],
 })
 
@@ -26,7 +27,7 @@ describe('CatalogPage', () => {
     ['Papa: Disponible', 'setSideAvailable', 'papa', catalog(true, true, false)],
   ] as const)('apaga "%s"', async (name, method, id, after) => {
     const user = userEvent.setup()
-    render(<CatalogPage />)
+    render(<CatalogPage />, { wrapper: MemoryRouter })
     const toggle = await screen.findByRole('switch', { name })
     expect(toggle).toBeChecked()
     service.fetchCatalog.mockResolvedValue(after)
@@ -38,7 +39,7 @@ describe('CatalogPage', () => {
 
   it('una lectura vieja que llega tarde no pisa el cambio', async () => {
     const user = userEvent.setup()
-    render(<CatalogPage />)
+    render(<CatalogPage />, { wrapper: MemoryRouter })
     const name = 'Tamal: Activo'
     const toggle = await screen.findByRole('switch', { name })
     let resolveOld: (value: Catalog) => void = () => undefined
@@ -55,7 +56,7 @@ describe('CatalogPage', () => {
     const user = userEvent.setup()
     service.fetchCatalog.mockResolvedValue(catalog(true, true, true))
     service.setSideAvailable.mockRejectedValue({ code: '42501', message: 'No tiene permiso para cambiar el menú.' })
-    render(<CatalogPage />)
+    render(<CatalogPage />, { wrapper: MemoryRouter })
     await user.click(await screen.findByRole('switch', { name: 'Papa: Disponible' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('No tiene permiso para cambiar el menú.')
     expect(screen.getByRole('switch', { name: 'Papa: Disponible' })).toBeChecked()

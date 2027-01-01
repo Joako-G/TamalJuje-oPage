@@ -31,7 +31,7 @@ export async function getDishes(): Promise<IDish[]> {
         .select('id, name, is_available')
         .in('id', sideIds)
         .eq('is_available', true)
-        .neq('name', 'Chuño');
+        .eq('is_extra', false);
 
     if (sidesError) throw sidesError;
 

@@ -8,7 +8,7 @@ import {
 
 const side = (id: string, changes: Partial<Side> = {}): Side => ({ id, name: id, isAvailable: true, isExtra: false, ...changes })
 const dish = (changes: Partial<Dish> = {}): Dish => ({
-  id: 'picante', name: 'Picante', price: 5000, enabled: true, menuDay: true, maxSides: 2, allowsExtra: true,
+  id: 'picante', name: 'Picante', description: '', price: 5000, imageUrl: null, enabled: true, menuDay: true, maxSides: 2, allowsExtra: true,
   defaultSideIds: ['arroz', 'papa'], ...changes,
 })
 const arroz = side('arroz')
