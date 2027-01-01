@@ -1,0 +1,8 @@
+.form { max-width: 40rem; }
+
+.fields { display: grid; gap: 1rem; min-width: 0; border: 0; }
+.fields:disabled { opacity: 0.6; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.archive { padding-top: 1rem; border-top: 1px solid var(--border); }

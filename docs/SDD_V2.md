@@ -422,7 +422,7 @@ técnica.
 | ~~**F1.5**~~ | ~~`packages/shared`: `tsconfig.json`, script `check` y typescript como devDependency~~ | **Hecha** |
 | **F2** | **Implementada, falta usarla en el local.** `apps/admin`: login, lista de pedidos en tiempo real, estados, "Yo lo preparo", liberar, confirmar pago, **carga manual de pedidos** y los **tres interruptores de catálogo** (plato activo, plato en el menú del día, guarnición disponible) | El local puede correr un día entero |
 | ~~**F3**~~ | ~~Carga manual de pedidos en el panel~~ | **Absorbida por la F2** |
-| **F4** | Menú del día por fecha, guarniciones por día, buscador, plantilla de fin de semana, agotados, **y el alta y edición de platos y guarniciones con foto** | Se reemplaza el booleano `menu_day` |
+| **F4** | Menú del día por fecha, guarniciones por día, buscador, plantilla de fin de semana y agotados. El alta y edición de platos y guarniciones con foto **ya está hecha** (12.5) | Se reemplaza el booleano `menu_day` |
 | **F5** | `sides_mode`, `replaces_side_id` y `dish_options`. Adaptar la web pública | Los picantes y el adorno funcionan bien |
 | **F6** | Caja: `expenses`, vistas y pantalla de cierre del día | Venta y gasto del día |
 | **F7** | Mercado Pago, aviso sonoro, WhatsApp manual para "tu pedido está listo", estadísticas | Mejoras |
@@ -472,6 +472,17 @@ dejaba que un `PEDIDOS` entregara sin pago o borrara pedidos con el token de su 
 
 Ya no sirve de respaldo para operar. La carpeta queda como referencia hasta que el panel
 aguante una semana real, y no cuesta nada que siga ahí.
+
+### 12.5 El alta y edición del catálogo se adelantó
+
+Se sacó de la F4 porque no depende del menú por fecha, y sin ella el único lugar para editar
+el catálogo era la app Expo. Lo usan `CATALOGO` y `ADMIN`.
+
+- **Borrar es archivar** (`archived_at`): los pedidos hechos apuntan al plato y la base no deja
+  borrarlo.
+- Un plato nuevo nace fuera del menú del día, para no salir a la venta a medio cargar.
+- Las guarniciones marcadas nunca superan `max_standard_sides`, porque la web las agrega todas
+  al carrito.
 
 ## 13. Decisiones pendientes
 

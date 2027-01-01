@@ -3,9 +3,11 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useSession } from './auth/sessionContext'
 import { Layout, type NavItem } from './components/Layout'
 import { CatalogPage } from './pages/CatalogPage'
+import { DishFormPage } from './pages/DishFormPage'
 import { LoginPage } from './pages/LoginPage'
 import { NewOrderPage } from './pages/NewOrderPage'
 import { OrdersPage } from './pages/OrdersPage'
+import { SideFormPage } from './pages/SideFormPage'
 import { signOut } from './services/authService'
 
 const NAV_ITEMS: NavItem[] = [
@@ -45,7 +47,16 @@ export default function App() {
           <Route element={<Layout items={canEditCatalog ? [...NAV_ITEMS, CATALOG_ITEM] : NAV_ITEMS} />}>
             <Route index element={<OrdersPage />} />
             <Route path="nuevo" element={<NewOrderPage />} />
-            {canEditCatalog && <Route path="menu" element={<CatalogPage />} />}
+            {canEditCatalog && (
+              <Route path="menu">
+                <Route index element={<CatalogPage />} />
+                {/* La clave arma un formulario limpio al pasar de un elemento a otro. */}
+                <Route path="platos/nuevo" element={<DishFormPage key="nuevo" />} />
+                <Route path="platos/:id" element={<DishFormPage key="editar" />} />
+                <Route path="guarniciones/nueva" element={<SideFormPage key="nueva" />} />
+                <Route path="guarniciones/:id" element={<SideFormPage key="editar" />} />
+              </Route>
+            )}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

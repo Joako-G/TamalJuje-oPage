@@ -13,7 +13,7 @@ vi.mock('../services/ordersService')
 const createOrder = vi.mocked(ordersService.createOrder)
 
 const dish = (changes: Partial<Dish>): Dish => ({
-  id: 'tamal', name: 'Tamal', price: 3000, enabled: true, menuDay: true, maxSides: 0, allowsExtra: false,
+  id: 'tamal', name: 'Tamal', description: '', price: 3000, imageUrl: null, enabled: true, menuDay: true, maxSides: 0, allowsExtra: false,
   defaultSideIds: [], ...changes,
 })
 

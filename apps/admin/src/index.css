@@ -58,6 +58,8 @@ input, textarea {
   cursor: pointer;
 }
 
+a.button { display: inline-flex; align-items: center; color: var(--text); text-decoration: none; }
+
 .button:disabled { opacity: 0.5; cursor: not-allowed; }
 .button-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .button-danger { color: var(--danger); }
