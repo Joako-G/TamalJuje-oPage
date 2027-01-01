@@ -133,6 +133,19 @@ describe('OrdersPage', () => {
     expect(service.runOrderAction).toHaveBeenCalledWith('o1', 'cancel')
   })
 
+  it('registra la devolución de un pedido pagado y cancelado, con confirmación', async () => {
+    service.fetchOrders.mockResolvedValue([order({ status: 'CANCELADO', paymentStatus: 'PAGADO', paymentMethod: 'EFECTIVO' })])
+    const user = renderPage()
+    await user.click(await screen.findByText('Terminados (1)'))
+    await user.click(screen.getByRole('button', { name: 'Registrar devolución' }))
+    expect(screen.getByText('¿Ya se devolvió el dinero?')).toBeVisible()
+    expect(service.refundOrder).not.toHaveBeenCalled()
+    service.fetchOrders.mockResolvedValue([order({ status: 'CANCELADO', paymentStatus: 'ANULADO', paymentMethod: 'EFECTIVO' })])
+    await user.click(screen.getByRole('button', { name: 'Sí' }))
+    expect(service.refundOrder).toHaveBeenCalledWith('o1')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Registrar devolución' })).not.toBeInTheDocument())
+  })
+
   it('un pedido nuevo aparece solo', async () => {
     renderPage()
     await findCard()

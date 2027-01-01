@@ -15,7 +15,7 @@ const ORDER_COLUMNS = `
   )
 ` as const
 
-/** Pedidos sin terminar o sin cobrar de cualquier fecha, y todos los de hoy. */
+/** Pedidos sin terminar, sin cobrar o sin devolver de cualquier fecha, y todos los de hoy. */
 export async function fetchOrders(): Promise<Order[]> {
   const { data, error } = await supabase
     .from('orders')
@@ -23,6 +23,7 @@ export async function fetchOrders(): Promise<Order[]> {
     .or([
       'status.in.(PENDIENTE_CONFIRMACION,CONFIRMADO,EN_PREPARACION,LISTO)',
       'and(status.eq.ENTREGADO,payment_status.eq.PENDIENTE)',
+      'and(status.eq.CANCELADO,payment_status.eq.PAGADO)',
       `service_date.eq.${localDate(new Date())}`,
     ].join(','))
     .order('created_at', { ascending: true })
@@ -110,6 +111,13 @@ export async function chargeOrder(orderId: string, method: PaymentMethod): Promi
 export async function undoCharge(orderId: string): Promise<void> {
   const { error } = await supabase.rpc('set_manual_payment_status', {
     p_order_id: orderId, p_payment_status: 'PENDIENTE',
+  })
+  if (error) throw error
+}
+
+export async function refundOrder(orderId: string): Promise<void> {
+  const { error } = await supabase.rpc('set_manual_payment_status', {
+    p_order_id: orderId, p_payment_status: 'ANULADO',
   })
   if (error) throw error
 }

@@ -377,6 +377,10 @@ protección, de menor a mayor:
    caja suma por método. Uno entregado sin pagar lo cobra cualquiera. Todo cambio de estado
    o de método queda en `order_payment_history`.
 
+Cuando se cancela un pedido ya pagado, cualquier persona del personal registra la devolución
+y el pago pasa a `ANULADO`. Mientras falte devolver, el pedido sigue en el panel aunque sea de
+otro día.
+
 ## 9. Caja
 
 - **Ventas**: salen de `daily_sales_summary`, separadas por método de pago.

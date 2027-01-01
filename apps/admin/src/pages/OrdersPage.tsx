@@ -4,7 +4,7 @@ import { OrderCard } from '../components/OrderCard'
 import { groupOrders, type Order } from '../domain/order'
 import { useOrders } from '../hooks/useOrders'
 import { errorMessage } from '../lib/errors'
-import { chargeOrder, runOrderAction, undoCharge } from '../services/ordersService'
+import { chargeOrder, refundOrder, runOrderAction, undoCharge } from '../services/ordersService'
 import { fetchStaffNames } from '../services/staffService'
 import styles from './OrdersPage.module.css'
 
@@ -50,7 +50,8 @@ export function OrdersPage() {
             error={failures[order.id] ?? null}
             onAction={(action) => run(order.id, () => runOrderAction(order.id, action))}
             onCharge={(method) => run(order.id, () => chargeOrder(order.id, method))}
-            onUndoCharge={() => run(order.id, () => undoCharge(order.id))} />
+            onUndoCharge={() => run(order.id, () => undoCharge(order.id))}
+            onRefund={() => run(order.id, () => refundOrder(order.id))} />
         ))}
       </div>
     )
