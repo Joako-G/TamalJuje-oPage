@@ -242,3 +242,12 @@ pago, marcar un cobro y borrar pedidos. Falta aplicarla en el remoto.
 La caída de Postgres de L8 es de la imagen `supabase/postgres:17.6.1.104`: se reproduce en una
 base vacía al llamar desde `psql`, con `set local role`, a cualquier función sin permiso de
 ejecución. Denegar una tabla no la provoca. Los tests usan `has_function_privilege` para eso.
+
+**L13 — Migración de permisos aplicada y pago de pedidos entregados (2027-01-01)**
+
+`202612300002` se aplicó en el proyecto remoto. Las cinco tablas de pedidos quedaron con RLS
+activo, solo políticas de lectura y sin privilegios de escritura. Cierra lo pendiente de L12.
+
+`202701010001_delivered_payment_admin_only.sql` cierra otro hueco: un `PEDIDOS` podía
+marcar el pago, entregar y volver el pago a `PENDIENTE`. Ahora, con el pedido entregado, eso
+es solo de `ADMIN`. El panel ya no ofrecía esa acción. Falta aplicarla en el remoto.

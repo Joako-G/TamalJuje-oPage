@@ -2,7 +2,7 @@
 -- dejan registro. Con el token de una sesión no se puede escribir en las tablas.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(47);
 
 create function pg_temp.actuar_como(p_user uuid) returns void language plpgsql as $fn$
 begin
@@ -20,11 +20,13 @@ alter table public.staff_members enable trigger staff_admin_quota;
 insert into auth.users(id) values
   ('aaaa0001-0000-4000-8000-000000000001'),
   ('dddd0001-0000-4000-8000-000000000001'),
-  ('dddd0002-0000-4000-8000-000000000002');
+  ('dddd0002-0000-4000-8000-000000000002'),
+  ('cccc0001-0000-4000-8000-000000000001');
 insert into public.staff_members(user_id, display_name, role, active) values
   ('aaaa0001-0000-4000-8000-000000000001', 'Admin',   'ADMIN',   true),
   ('dddd0001-0000-4000-8000-000000000001', 'Pedidos', 'PEDIDOS', true),
-  ('dddd0002-0000-4000-8000-000000000002', 'De baja', 'PEDIDOS', false);
+  ('dddd0002-0000-4000-8000-000000000002', 'De baja', 'PEDIDOS', false),
+  ('cccc0001-0000-4000-8000-000000000001', 'Catálogo', 'CATALOGO', true);
 insert into public.dishes(id, name, price, side_selection, max_standard_sides) values
   ('11111111-1111-4111-8111-111111111111', 'Picante', 5000, 'REQUIRED', 2);
 insert into public.sides(id, name, is_available) values
@@ -77,8 +79,25 @@ select throws_ok(format('select public.transition_order_status(%L, %L)', id, 'EN
   'PEDIDOS no lo entrega sin pago') from pedido;
 select lives_ok(format('select public.set_manual_payment_status(%L, %L, %L)', id, 'PAGADO', 'EFECTIVO'),
   'PEDIDOS registra el cobro') from pedido;
+select lives_ok(format('select public.set_manual_payment_status(%L, %L)', id, 'PENDIENTE'),
+  'PEDIDOS deshace un cobro antes de entregar') from pedido;
+select lives_ok(format('select public.set_manual_payment_status(%L, %L, %L)', id, 'PAGADO', 'EFECTIVO'),
+  'PEDIDOS lo vuelve a cobrar') from pedido;
 select lives_ok(format('select public.transition_order_status(%L, %L)', id, 'ENTREGADO'), 'PEDIDOS lo entrega pagado') from pedido;
 select is((select status from public.orders), 'ENTREGADO', 'el pedido queda entregado');
+
+-- Con el pedido entregado, sacar o anular el pago es de ADMIN.
+select throws_ok(format('select public.set_manual_payment_status(%L, %L)', id, 'PENDIENTE'), '42501',
+  'Solo un ADMIN puede revertir el pago de un pedido ya entregado', 'PEDIDOS no revierte el pago de un pedido entregado') from pedido;
+select throws_ok(format('select public.set_manual_payment_status(%L, %L)', id, 'ANULADO'), '42501',
+  'Solo un ADMIN puede revertir el pago de un pedido ya entregado', 'PEDIDOS no anula el pago de un pedido entregado') from pedido;
+reset role;
+
+select pg_temp.actuar_como('cccc0001-0000-4000-8000-000000000001');
+set local role authenticated;
+select throws_ok(format('select public.set_manual_payment_status(%L, %L)', id, 'PENDIENTE'), '42501',
+  'Solo un ADMIN puede revertir el pago de un pedido ya entregado', 'CATALOGO tampoco lo revierte') from pedido;
+select is((select payment_status || ' ' || payment_method from public.orders), 'PAGADO EFECTIVO', 'el pago queda como estaba');
 reset role;
 
 -- ADMIN tampoco: sus acciones también tienen que quedar registradas.
@@ -89,6 +108,17 @@ select throws_ok(format('update public.orders set total = 1 where id = %L', id),
 select throws_ok(format('delete from public.orders where id = %L', id), '42501', null,
   'ADMIN no borra pedidos') from pedido;
 select is((select count(*)::int from public.orders), 1, 'ADMIN lee los pedidos');
+select lives_ok(format('select public.set_manual_payment_status(%L, %L)', id, 'PENDIENTE'),
+  'ADMIN revierte el pago de un pedido entregado') from pedido;
+select is((select payment_status from public.orders), 'PENDIENTE', 'el pago queda pendiente');
+reset role;
+
+-- Un pedido que ADMIN dejó entregado sin pago lo puede cobrar cualquiera del personal.
+select pg_temp.actuar_como('dddd0001-0000-4000-8000-000000000001');
+set local role authenticated;
+select lives_ok(format('select public.set_manual_payment_status(%L, %L, %L)', id, 'PAGADO', 'TRANSFERENCIA'),
+  'PEDIDOS cobra un pedido ya entregado') from pedido;
+select is((select payment_status || ' ' || payment_method from public.orders), 'PAGADO TRANSFERENCIA', 'el cobro queda registrado');
 reset role;
 
 select pg_temp.actuar_como('dddd0002-0000-4000-8000-000000000002');
