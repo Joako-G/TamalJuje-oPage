@@ -4,6 +4,7 @@ import { useSession } from './auth/sessionContext'
 import { Layout, type NavItem } from './components/Layout'
 import { CatalogPage } from './pages/CatalogPage'
 import { DishFormPage } from './pages/DishFormPage'
+import { EditOrderPage } from './pages/EditOrderPage'
 import { LoginPage } from './pages/LoginPage'
 import { NewOrderPage } from './pages/NewOrderPage'
 import { OrdersPage } from './pages/OrdersPage'
@@ -47,6 +48,7 @@ export default function App() {
           <Route element={<Layout items={canEditCatalog ? [...NAV_ITEMS, CATALOG_ITEM] : NAV_ITEMS} />}>
             <Route index element={<OrdersPage />} />
             <Route path="nuevo" element={<NewOrderPage />} />
+            <Route path="pedidos/:id/editar" element={<EditOrderPage />} />
             {canEditCatalog && (
               <Route path="menu">
                 <Route index element={<CatalogPage />} />

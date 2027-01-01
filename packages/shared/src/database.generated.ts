@@ -143,6 +143,42 @@ export type Database = {
         }
         Relationships: []
       }
+      order_edit_history: {
+        Row: {
+          after: NonNullable<Json>
+          before: NonNullable<Json>
+          changed_by: string | null
+          created_at: string
+          id: number
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          after: NonNullable<Json>
+          before: NonNullable<Json>
+          changed_by?: string | null
+          created_at?: string
+          id?: never
+          order_id: string
+        }
+        Update: {
+          after?: NonNullable<Json>
+          before?: NonNullable<Json>
+          changed_by?: string | null
+          created_at?: string
+          id?: never
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_edit_history_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_item_sides: {
         Row: {
           created_at: string
@@ -403,6 +439,7 @@ export type Database = {
           payment_updated_by: string | null
           prepared_at: string | null
           prepared_by: string | null
+          revision: number
           sale_completed_at: string | null
           sale_completed_by: string | null
           service_date: string
@@ -438,6 +475,7 @@ export type Database = {
           payment_updated_by?: string | null
           prepared_at?: string | null
           prepared_by?: string | null
+          revision?: number
           sale_completed_at?: string | null
           sale_completed_by?: string | null
           service_date?: string
@@ -472,6 +510,7 @@ export type Database = {
           payment_updated_by?: string | null
           prepared_at?: string | null
           prepared_by?: string | null
+          revision?: number
           sale_completed_at?: string | null
           sale_completed_by?: string | null
           service_date?: string
@@ -598,6 +637,7 @@ export type Database = {
       release_order: { Args: { p_order_id: string }; Returns: Json }
       set_manual_payment_status: {
         Args: {
+          p_expected_total?: number
           p_order_id: string
           p_payment_method?: string
           p_payment_status: string
@@ -617,6 +657,18 @@ export type Database = {
       }
       transition_order_status: {
         Args: { p_new_status: string; p_order_id: string }
+        Returns: Json
+      }
+      update_order: {
+        Args: {
+          p_customer_lastname: string
+          p_customer_name: string
+          p_customer_phone_e164: string
+          p_items: Json
+          p_notes: string
+          p_order_id: string
+          p_revision: number
+        }
         Returns: Json
       }
     }

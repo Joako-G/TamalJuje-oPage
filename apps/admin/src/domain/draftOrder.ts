@@ -7,6 +7,8 @@ const MIN_NAME_LENGTH = 2
 
 export interface DraftLine {
   key: string
+  /** El ítem que ya estaba en el pedido que se edita: conserva su precio y sus guarniciones. */
+  itemId?: string
   dishId: string
   dishName: string
   unitPrice: number
@@ -64,7 +66,7 @@ export function draftTotal(lines: DraftLine[]): number {
 }
 
 export function toOrderItems(lines: DraftLine[]) {
-  return lines.map((line) => ({
+  return lines.map((line) => (line.itemId ? { id: line.itemId, quantity: line.quantity } : {
     dish_id: line.dishId,
     quantity: line.quantity,
     side_ids: line.sides.map((side) => side.id),

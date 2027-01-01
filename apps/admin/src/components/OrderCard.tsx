@@ -2,7 +2,8 @@ import {
   ORDER_CHANNEL_LABELS, ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, type PaymentMethod,
 } from '@tamal/shared'
 import { useState } from 'react'
-import { canCharge, canRefund, canUndoCharge, isFinished, orderActions, type Order, type OrderAction } from '../domain/order'
+import { Link } from 'react-router-dom'
+import { canCharge, canEdit, canRefund, canUndoCharge, isFinished, orderActions, type Order, type OrderAction } from '../domain/order'
 import { formatMoney, formatOrderTime } from '../lib/format'
 import type { StaffMember } from '../services/staffService'
 import { ChargeForm } from './ChargeForm'
@@ -66,6 +67,7 @@ export function OrderCard({ order, staff, names, busy, error, onAction, onCharge
           <p className="muted">
             {ORDER_CHANNEL_LABELS[order.channel]} · {formatOrderTime(order.createdAt, new Date())}
             {createdBy && ` · Lo tomó ${createdBy}`}
+            {order.revision > 0 && <> · <strong className={styles.edited}>Editado</strong></>}
           </p>
           {order.phone && <p><a href={`tel:${order.phone}`} style={{ color: 'var(--info)' }}>{order.phone}</a></p>}
         </div>
@@ -116,6 +118,7 @@ export function OrderCard({ order, staff, names, busy, error, onAction, onCharge
       {waitsForPayment && <p className="muted">Falta confirmar el pago para entregar.</p>}
 
       <div className={styles.actions}>
+        {canEdit(order) && <Link className="button" to={`/pedidos/${order.id}/editar`}>Editar</Link>}
         {actions.map((action) => {
           const { label, question, danger } = ACTION_COPY[action]
           if (question) {

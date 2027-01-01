@@ -49,7 +49,7 @@ export function OrdersPage() {
             busy={order.id in busy}
             error={failures[order.id] ?? null}
             onAction={(action) => run(order.id, () => runOrderAction(order.id, action))}
-            onCharge={(method) => run(order.id, () => chargeOrder(order.id, method))}
+            onCharge={(method) => run(order.id, () => chargeOrder(order.id, method, order.total))}
             onUndoCharge={() => run(order.id, () => undoCharge(order.id))}
             onRefund={() => run(order.id, () => refundOrder(order.id))} />
         ))}

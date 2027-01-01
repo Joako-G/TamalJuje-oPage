@@ -1,19 +1,25 @@
 import {
   normalizeArgentineMobilePhone, type OrderChannel, type OrderStatus, type PaymentMethod, type PaymentStatus,
 } from '@tamal/shared'
+import type { Side } from '../domain/catalog'
 import { toOrderItems, type DraftCustomer, type DraftLine } from '../domain/draftOrder'
-import type { Order, OrderAction } from '../domain/order'
+import { canEdit, type Order, type OrderAction } from '../domain/order'
 import { localDate, utcTimestamp } from '../lib/format'
 import { supabase } from '../lib/supabase'
 
 const ORDER_COLUMNS = `
   id, order_number, status, order_channel, customer_name, customer_lastname, customer_phone_e164, notes, total,
-  payment_status, payment_method, payment_updated_by, created_at, created_by, prepared_by,
+  payment_status, payment_method, payment_updated_by, created_at, created_by, prepared_by, revision,
   order_items (
     id, dish_name, quantity, created_at, side_name_1, side_name_2, extra_side_id, extra_side_name,
     order_item_sides ( side_name, kind, position )
   )
 ` as const
+
+/** Lo que se agregó al editar queda al final. Los de un mismo guardado comparten la hora. */
+function byCreation(a: { id: string; created_at: string }, b: { id: string; created_at: string }): number {
+  return a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)
+}
 
 /** Pedidos sin terminar, sin cobrar o sin devolver de cualquier fecha, y todos los de hoy. */
 export async function fetchOrders(): Promise<Order[]> {
@@ -44,7 +50,8 @@ export async function fetchOrders(): Promise<Order[]> {
     createdBy: row.created_by,
     preparedBy: row.prepared_by,
     paymentUpdatedBy: row.payment_updated_by,
-    items: row.order_items.map((item) => {
+    revision: row.revision,
+    items: row.order_items.toSorted(byCreation).map((item) => {
       const sides = item.order_item_sides.toSorted((a, b) => a.position - b.position)
       const standard = sides.filter((side) => side.kind === 'STANDARD').map((side) => side.side_name)
       const extras = sides.filter((side) => side.kind === 'EXTRA').map((side) => side.side_name)
@@ -101,9 +108,10 @@ export async function runOrderAction(orderId: string, action: OrderAction): Prom
   }
 }
 
-export async function chargeOrder(orderId: string, method: PaymentMethod): Promise<void> {
+/** total: el que se vio al cobrar. Si alguien editó el pedido mientras tanto, la base lo rechaza. */
+export async function chargeOrder(orderId: string, method: PaymentMethod, total: number): Promise<void> {
   const { error } = await supabase.rpc('set_manual_payment_status', {
-    p_order_id: orderId, p_payment_status: 'PAGADO', p_payment_method: method,
+    p_order_id: orderId, p_payment_status: 'PAGADO', p_payment_method: method, p_expected_total: total,
   })
   if (error) throw error
 }
@@ -152,4 +160,64 @@ export async function createOrder({ idempotencyKey, lines, customer, channel, pa
   if (error) throw error
   const order = data as { order_number: number; total: number }
   return { number: order.order_number, total: order.total }
+}
+
+export interface OrderToEdit {
+  id: string
+  number: number
+  /** La versión que se abrió. Si otra persona editó el pedido mientras tanto, la base rechaza el cambio. */
+  revision: number
+  editable: boolean
+  lines: DraftLine[]
+  customer: DraftCustomer
+}
+
+export async function fetchOrderToEdit(orderId: string): Promise<OrderToEdit | null> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select(`
+      id, order_number, revision, status, payment_status, customer_name, customer_lastname, customer_phone_e164, notes,
+      order_items ( id, dish_id, dish_name, quantity, unit_price, created_at, side_name_1, side_name_2, extra_side_id, extra_side_name )
+    `)
+    .eq('id', orderId)
+    .maybeSingle()
+  if (error) throw error
+  if (!data) return null
+
+  // Las guarniciones de un ítem que ya estaba solo se muestran: a la base vuelve su id.
+  const side = (name: string, isExtra: boolean): Side => ({ id: name, name, isAvailable: true, isExtra })
+  return {
+    id: data.id,
+    number: data.order_number,
+    revision: data.revision,
+    editable: canEdit({ status: data.status as OrderStatus, paymentStatus: data.payment_status as PaymentStatus }),
+    customer: {
+      name: data.customer_name, lastname: data.customer_lastname,
+      phone: data.customer_phone_e164 ?? '', notes: data.notes ?? '',
+    },
+    lines: data.order_items.toSorted(byCreation).map((item) => ({
+      key: `item:${item.id}`,
+      itemId: item.id,
+      dishId: item.dish_id,
+      dishName: item.dish_name,
+      unitPrice: item.unit_price,
+      quantity: item.quantity,
+      sides: [item.side_name_1, item.side_name_2].filter((name) => name !== null).map((name) => side(name, false)),
+      extra: item.extra_side_id ? side(item.extra_side_name ?? 'Guarnición extra', true) : null,
+    })),
+  }
+}
+
+export async function updateOrder({ id, revision, lines, customer }: Pick<OrderToEdit, 'id' | 'revision' | 'lines' | 'customer'>): Promise<void> {
+  const { error } = await supabase.rpc('update_order', {
+    p_order_id: id,
+    p_revision: revision,
+    p_customer_name: customer.name.trim(),
+    p_customer_lastname: customer.lastname.trim(),
+    // La función acepta null, pero los tipos generados no lo reflejan en los argumentos.
+    p_customer_phone_e164: normalizeArgentineMobilePhone(customer.phone) as string,
+    p_notes: customer.notes.trim(),
+    p_items: toOrderItems(lines),
+  })
+  if (error) throw error
 }

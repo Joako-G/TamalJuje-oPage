@@ -26,6 +26,8 @@ export interface Order {
   createdBy: string | null
   preparedBy: string | null
   paymentUpdatedBy: string | null
+  /** Cuántas veces se editó. */
+  revision: number
   items: OrderItem[]
 }
 
@@ -74,6 +76,13 @@ export function canUndoCharge(order: Order): boolean {
 /** Un pedido cancelado que sigue pagado es dinero que falta devolver. */
 export function canRefund(order: Order): boolean {
   return order.paymentStatus === 'PAGADO' && order.status === 'CANCELADO'
+}
+
+const EDITABLE: OrderStatus[] = ['PENDIENTE_CONFIRMACION', 'CONFIRMADO', 'EN_PREPARACION']
+
+/** Uno cobrado no se edita: el total quedaría distinto de lo que pagó el cliente. */
+export function canEdit(order: Pick<Order, 'status' | 'paymentStatus'>): boolean {
+  return order.paymentStatus === 'PENDIENTE' && EDITABLE.includes(order.status)
 }
 
 export interface OrderGroup {

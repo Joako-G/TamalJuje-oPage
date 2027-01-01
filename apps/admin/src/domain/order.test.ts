@@ -1,7 +1,7 @@
 // @vitest-environment node
 import type { OrderStatus, StaffRole } from '@tamal/shared'
 import { describe, expect, it } from 'vitest'
-import { canCharge, canRefund, canUndoCharge, groupOrders, orderActions, type Order } from './order'
+import { canCharge, canEdit, canRefund, canUndoCharge, groupOrders, orderActions, type Order } from './order'
 
 const ME = 'yo'
 
@@ -9,7 +9,7 @@ function order(changes: Partial<Order> = {}): Order {
   return {
     id: 'o1', number: 1, status: 'CONFIRMADO', channel: 'MOSTRADOR', customer: 'Ana Paz', phone: null, notes: null,
     total: 5000, paymentStatus: 'PENDIENTE', paymentMethod: null, createdAt: '2026-12-30T15:00:00Z',
-    createdBy: ME, preparedBy: null, paymentUpdatedBy: null, items: [], ...changes,
+    createdBy: ME, preparedBy: null, paymentUpdatedBy: null, revision: 0, items: [], ...changes,
   }
 }
 
@@ -102,5 +102,18 @@ describe('groupOrders', () => {
     expect(ids('CONFIRMADO')).toEqual(['a', 'b'])
     expect(ids('TERMINADOS')).toEqual(['d', 'c'])
     expect(ids('LISTO')).toEqual([])
+  })
+})
+
+describe('canEdit', () => {
+  it.each([
+    ['PENDIENTE_CONFIRMACION', true], ['CONFIRMADO', true], ['EN_PREPARACION', true], ['LISTO', false],
+    ['ENTREGADO', false], ['CANCELADO', false], ['RECHAZADO', false], ['EXPIRADO', false],
+  ] as const)('sin pagar en %s: %s', (status, expected) => {
+    expect(canEdit({ status, paymentStatus: 'PENDIENTE' })).toBe(expected)
+  })
+
+  it.each(['PAGADO', 'ANULADO'] as const)('con el pago %s no se edita', (paymentStatus) => {
+    expect(canEdit({ status: 'CONFIRMADO', paymentStatus })).toBe(false)
   })
 })

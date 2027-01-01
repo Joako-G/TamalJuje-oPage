@@ -42,6 +42,8 @@
   gap: 0.5rem;
 }
 
+.edited { color: var(--warn); }
+
 .paid { color: var(--ok); font-weight: 700; }
 .unpaid { color: var(--warn); font-weight: 700; }
 
