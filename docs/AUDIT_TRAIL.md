@@ -23,7 +23,7 @@ Conservar evidencia suficiente para responder quién tomó un pedido, quién lo 
 ## Historiales inmutables
 
 - `order_status_history`: conserva cada transición, estado anterior, estado nuevo, operador, origen, motivo y fecha.
-- `order_payment_history`: conserva cada modificación de pago, valor anterior, valor nuevo, operador, origen, motivo y fecha.
+- `order_payment_history`: conserva cada modificación de pago, valor anterior, valor nuevo, operador, origen, motivo y fecha. Incluye el método anterior y el nuevo (`from_method`, `to_method`); en las filas previas a `202701010002` están en nulo porque no se registraba.
 - Los historiales son de solo lectura para los tres operadores. Se escriben mediante triggers y RPC, evitando que el frontend pueda atribuir un cambio a otra persona.
 
 ## Catálogo e ítems
