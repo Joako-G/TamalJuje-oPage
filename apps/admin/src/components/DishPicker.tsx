@@ -1,19 +1,28 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Dish, Side } from '../domain/catalog'
 import { extraSides, initialSides, standardSides, toggleSide } from '../domain/draftOrder'
 import { formatMoney } from '../lib/format'
+import { DishPhoto } from './DishPhoto'
+import { Icon } from './Icon'
 import styles from './DishPicker.module.css'
 
 interface Props {
   dish: Dish
   sides: Side[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
   onAdd: (sides: Side[], extra: Side | null) => void
 }
 
-export function DishPicker({ dish, sides, onAdd }: Props) {
-  const [open, setOpen] = useState(false)
+export function DishPicker({ dish, sides, open, onOpenChange, onAdd }: Props) {
   const [selected, setSelected] = useState<string[]>([])
   const [extraId, setExtraId] = useState<string | null>(null)
+
+  const cardRef = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    // Al abrirse pasa a ocupar la fila entera y puede quedar fuera de la vista.
+    if (open) cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [open])
 
   const options = standardSides(sides)
   const extras = dish.allowsExtra ? extraSides(sides) : []
@@ -25,28 +34,30 @@ export function DishPicker({ dish, sides, onAdd }: Props) {
   function handleMain() {
     if (!needsSides && extras.length === 0) {
       onAdd([], null)
+      onOpenChange(false)
       return
     }
     setSelected(initialSides(dish, sides))
     setExtraId(null)
-    setOpen(!open)
+    onOpenChange(!open)
   }
 
   function handleAdd() {
     onAdd(chosen, extras.find((side) => side.id === extraId) ?? null)
-    setOpen(false)
+    onOpenChange(false)
   }
 
   return (
-    <li className={styles.dish}>
+    <li ref={cardRef} className={open ? `${styles.dish} ${styles.open}` : styles.dish}>
       <div className={styles.head}>
-        <div>
+        <DishPhoto url={dish.imageUrl} className={styles.photo} />
+        <div className={styles.info}>
           <h3>{dish.name}</h3>
-          <p className="muted">{soldOut ? 'Sin guarniciones disponibles' : formatMoney(dish.price)}</p>
+          <p className={soldOut ? 'muted' : styles.price}>{soldOut ? 'Sin guarniciones disponibles' : formatMoney(dish.price)}</p>
         </div>
-        <button className="button" type="button" disabled={soldOut} aria-expanded={needsSides ? open : undefined}
+        <button className={open ? 'button' : 'button button-primary'} type="button" disabled={soldOut} aria-expanded={needsSides ? open : undefined}
           aria-label={`${open ? 'Cerrar' : 'Agregar'} ${dish.name}`} onClick={handleMain}>
-          {open ? 'Cerrar' : 'Agregar'}
+          {!open && <Icon name="plus" size={18} />}{open ? 'Cerrar' : 'Agregar'}
         </button>
       </div>
 

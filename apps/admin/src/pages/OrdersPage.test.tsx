@@ -123,7 +123,7 @@ describe('OrdersPage', () => {
     renderPage()
     const card = await findCard()
     expect(within(card).getByText('Falta confirmar el pago para entregar.')).toBeVisible()
-    expect(within(card).queryByRole('button', { name: 'Entregado' })).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Entregar' })).not.toBeInTheDocument()
   })
 
   it('cancelar pide confirmación', async () => {

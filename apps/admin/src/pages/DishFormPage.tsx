@@ -3,13 +3,16 @@ import { useParams } from 'react-router-dom'
 import { CatalogForm } from '../components/CatalogForm'
 import { CatalogLoader, MissingItem } from '../components/CatalogLoader'
 import { ChoiceGroup } from '../components/ChoiceGroup'
-import { dishProblem, formatPriceInput, parsePrice, type Catalog, type Dish, type DishInput } from '../domain/catalog'
+import { TextField } from '../components/TextField'
+import { dishErrors, dishProblem, formatPriceInput, onlyPrice, parsePrice, type Catalog, type Dish, type DishInput } from '../domain/catalog'
 import { toggleSide } from '../domain/draftOrder'
 import { useCatalogForm } from '../hooks/useCatalogForm'
 import { resizePhoto } from '../lib/photo'
 import { archiveDish, saveDish } from '../services/catalogService'
 import chips from '../components/DishPicker.module.css'
 import styles from './CatalogPage.module.css'
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 const SIDE_COUNTS = [
   { value: '0', label: 'No lleva' },
@@ -60,6 +63,12 @@ function DishForm({ catalog, dish }: { catalog: Catalog; dish: Dish | null }) {
   async function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
+    // El filtro del selector de archivos se puede saltear.
+    if (!PHOTO_TYPES.includes(file.type)) {
+      event.target.value = ''
+      setError('La foto tiene que ser JPG, PNG o WebP.')
+      return
+    }
     setError(null)
     try {
       const blob = await resizePhoto(file)
@@ -69,10 +78,13 @@ function DishForm({ catalog, dish }: { catalog: Catalog; dish: Dish | null }) {
     }
   }
 
+  const input: DishInput = {
+    name: name.trim(), description: description.trim(), price: parsePrice(price), maxSides, allowsExtra, sideIds,
+  }
+  const errors = dishErrors(input, catalog, id)
+  const rejected = error !== null
+
   function handleSave() {
-    const input: DishInput = {
-      name: name.trim(), description: description.trim(), price: parsePrice(price), maxSides, allowsExtra, sideIds,
-    }
     const problem = dishProblem(input, catalog, id)
     if (problem) setError(problem)
     else void submit(() => saveDish({ id, isNew, input, photo: photo?.blob ?? null }))
@@ -85,22 +97,14 @@ function DishForm({ catalog, dish }: { catalog: Catalog; dish: Dish | null }) {
         question: '¿Borrarlo del menú? Los pedidos ya hechos no cambian.',
         onConfirm: () => void submit(() => archiveDish(id)),
       } : undefined}>
-      <label className="field">
-        <span>Nombre</span>
-        <input value={name} maxLength={80} autoComplete="off" onChange={(event) => setName(event.target.value)} />
-      </label>
-      <label className="field">
-        <span>Descripción</span>
-        <textarea value={description} rows={3} maxLength={400} onChange={(event) => setDescription(event.target.value)} />
-      </label>
-      <label className="field">
-        <span>Precio</span>
-        <input value={price} inputMode="decimal" autoComplete="off" onChange={(event) => setPrice(event.target.value)} />
-      </label>
+      <TextField label="Nombre" value={name} maxLength={80} error={errors.name} showError={rejected} onChange={setName} />
+      <TextField label="Descripción" rows={3} value={description} maxLength={400} onChange={setDescription} />
+      <TextField label="Precio" inputMode="decimal" value={price} maxLength={14} clean={onlyPrice}
+        error={errors.price} showError={rejected} onChange={setPrice} />
       {image && <img className={styles.photo} src={image} alt="Foto del plato" />}
       <label className="field">
         <span>Foto</span>
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void handlePhoto(event)} />
+        <input type="file" accept={PHOTO_TYPES.join(',')} onChange={(event) => void handlePhoto(event)} />
       </label>
       <ChoiceGroup legend="¿Cuántas guarniciones lleva?" options={[...SIDE_COUNTS]} value={sideCount} onChange={setSideCount} />
       {maxSides > 0 && (

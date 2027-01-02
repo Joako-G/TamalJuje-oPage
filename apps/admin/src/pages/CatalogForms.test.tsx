@@ -101,6 +101,21 @@ describe('formulario de platos', () => {
     expect(service.saveDish.mock.calls[0][0].input).toMatchObject({ maxSides: 0, sideIds: [] })
   })
 
+  it('el precio no acepta letras', async () => {
+    const user = renderAt('/menu/platos/nuevo')
+    const price = await screen.findByLabelText('Precio')
+    await user.type(price, 'abc6.5e00')
+    expect(price).toHaveValue('6.500')
+  })
+
+  it('un archivo que no es una foto se rechaza', async () => {
+    renderAt('/menu/platos/nuevo')
+    const user = userEvent.setup({ applyAccept: false })
+    await user.upload(await screen.findByLabelText('Foto'), new File(['x'], 'lista.pdf', { type: 'application/pdf' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/JPG, PNG o WebP/)
+    expect(photo.resizePhoto).not.toHaveBeenCalled()
+  })
+
   it('un precio mal escrito se explica y no se envía', async () => {
     const user = renderAt('/menu/platos/picante')
     const price = await screen.findByLabelText('Precio')

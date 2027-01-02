@@ -1,8 +1,14 @@
-import type { FormEvent, ReactNode } from 'react'
-import { addLine, changeQuantity, draftTotal, sellableDishes, type DraftCustomer, type DraftLine } from '../domain/draftOrder'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  addLine, changeQuantity, customerErrors, draftTotal, onlyPersonName, onlyPhone, sellableDishes,
+  type DraftCustomer, type DraftLine,
+} from '../domain/draftOrder'
 import type { useCatalog } from '../hooks/useCatalog'
+import { useFocusInvalid } from '../hooks/useFocusInvalid'
 import { formatMoney } from '../lib/format'
+import { DishPhoto } from './DishPhoto'
 import { DishPicker } from './DishPicker'
+import { TextField } from './TextField'
 import styles from './OrderEditor.module.css'
 
 interface Props {
@@ -27,6 +33,13 @@ export function OrderEditor({
 }: Props) {
   const { catalog, error: catalogError, reload } = catalogState
   const dishes = sellableDishes(catalog?.dishes ?? [])
+  const photos = new Map(catalog?.dishes.map((dish) => [dish.id, dish.imageUrl]))
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0)
+  const [openDishId, setOpenDishId] = useState<string | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const errors = customerErrors(customer)
+  const rejected = error !== null
+  useFocusInvalid(formRef, error)
 
   function setCustomer(field: keyof DraftCustomer, value: string) {
     onCustomer({ ...customer, [field]: value })
@@ -39,7 +52,7 @@ export function OrderEditor({
 
   return (
     <div className={styles.columns}>
-      <section aria-labelledby="menu-del-dia" className={styles.form}>
+      <section aria-labelledby="menu-del-dia" className={styles.menu}>
         <h2 id="menu-del-dia">Menú del día</h2>
         {catalogError && (
           <div role="alert">
@@ -53,25 +66,33 @@ export function OrderEditor({
           <ul className={styles.dishes}>
             {dishes.map((dish) => (
               <DishPicker key={dish.id} dish={dish} sides={catalog?.sides ?? []}
+                open={dish.id === openDishId} onOpenChange={(open) => setOpenDishId(open ? dish.id : null)}
                 onAdd={(sides, extra) => onLines(addLine(lines, dish, sides, extra))} />
             ))}
           </ul>
         </fieldset>
+        {count > 0 && (
+          <button className={`button button-primary ${styles.goToOrder}`} type="button"
+            onClick={() => formRef.current?.scrollIntoView({ behavior: 'smooth' })}>
+            Ver pedido · {count} {count === 1 ? 'plato' : 'platos'} · {formatMoney(draftTotal(lines))}
+          </button>
+        )}
       </section>
 
-      <form className={styles.form} onSubmit={handleSubmit} noValidate aria-label="Datos del pedido">
+      <form ref={formRef} className={styles.form} onSubmit={handleSubmit} noValidate aria-label="Datos del pedido">
         <h2>Pedido</h2>
         {lines.length === 0 && <p className="muted">Todavía no hay platos.</p>}
         <fieldset disabled={locked} className={styles.lockable}>
           <ul className={styles.lines}>
             {lines.map((line) => (
               <li key={line.key} className={styles.line}>
-                <div>
+                <DishPhoto url={photos.get(line.dishId) ?? null} className={styles.thumb} />
+                <div className={styles.detail}>
                   <p><strong>{line.dishName}</strong></p>
                   <p className="muted">
                     {[...line.sides.map((side) => side.name), ...(line.extra ? [`${line.extra.name} (extra)`] : [])].join(' + ')}
                   </p>
-                  <p>{formatMoney(line.unitPrice * line.quantity)}</p>
+                  <p className={styles.price}>{formatMoney(line.unitPrice * line.quantity)}</p>
                 </div>
                 <div className={styles.quantity}>
                   <button className="button" type="button" aria-label={`Quitar un ${line.dishName}`}
@@ -84,31 +105,24 @@ export function OrderEditor({
             ))}
           </ul>
 
-          <label className="field">
-            <span>Nombre</span>
-            <input value={customer.name} maxLength={80} autoComplete="off"
-              onChange={(event) => setCustomer('name', event.target.value)} />
-          </label>
-          <label className="field">
-            <span>Apellido</span>
-            <input value={customer.lastname} maxLength={80} autoComplete="off"
-              onChange={(event) => setCustomer('lastname', event.target.value)} />
-          </label>
-          <label className="field">
-            <span>Teléfono (opcional)</span>
-            <input type="tel" value={customer.phone} autoComplete="off"
-              onChange={(event) => setCustomer('phone', event.target.value)} />
-          </label>
-          <label className="field">
-            <span>Notas (opcional)</span>
-            <textarea rows={2} value={customer.notes} onChange={(event) => setCustomer('notes', event.target.value)} />
-          </label>
+          <div className={styles.pair}>
+            <TextField label="Nombre" value={customer.name} maxLength={80} clean={onlyPersonName}
+              error={errors.name} showError={rejected} onChange={(value) => setCustomer('name', value)} />
+            <TextField label="Apellido" value={customer.lastname} maxLength={80} clean={onlyPersonName}
+              error={errors.lastname} showError={rejected} onChange={(value) => setCustomer('lastname', value)} />
+          </div>
+          <TextField label="Teléfono (opcional)" type="tel" inputMode="tel" value={customer.phone} maxLength={20} clean={onlyPhone}
+            error={errors.phone} showError={rejected} onChange={(value) => setCustomer('phone', value)} />
+          <TextField label="Notas (opcional)" rows={2} value={customer.notes} maxLength={500}
+            onChange={(value) => setCustomer('notes', value)} />
           {fields}
         </fieldset>
 
-        <p className={styles.total}><span>Total</span><span>{formatMoney(draftTotal(lines))}</span></p>
-        {error && <p className="error" role="alert">{error}</p>}
-        {children}
+        <div className={styles.footer}>
+          <p className={styles.total}><span>Total</span><span>{formatMoney(draftTotal(lines))}</span></p>
+          {error && <p className="error" role="alert">{error}</p>}
+          {children}
+        </div>
       </form>
     </div>
   )

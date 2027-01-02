@@ -25,6 +25,16 @@ export function utcTimestamp(value: string): string {
   return /(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}Z`
 }
 
+/** Cuánto hace que entró el pedido. Nulo si no es de hoy: ahí sirve más la fecha. */
+export function formatElapsed(createdAt: string, now: Date): string | null {
+  const date = new Date(createdAt)
+  if (localDate(date) !== localDate(now)) return null
+  const minutes = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 60_000))
+  if (minutes < 60) return `hace ${minutes} min`
+  const rest = minutes % 60
+  return `hace ${Math.floor(minutes / 60)} h${rest > 0 ? ` ${rest} min` : ''}`
+}
+
 /** Hora del pedido, con el día adelante si no es de hoy. */
 export function formatOrderTime(createdAt: string, now: Date): string {
   const date = new Date(createdAt)

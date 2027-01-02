@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Catalog, Dish } from '../domain/catalog'
@@ -79,6 +79,49 @@ describe('NewOrderPage', () => {
     expect(sent.lines[0].sides.map(({ id }) => id)).toEqual(['arroz', 'papa'])
     expect(sent.lines[0].extra?.id).toBe('chuño')
     expect(screen.getByText('Todavía no hay platos.')).toBeVisible()
+  })
+
+  it('abre un solo plato a la vez', async () => {
+    vi.mocked(catalogService.fetchCatalog).mockResolvedValue({
+      ...catalog, dishes: [...catalog.dishes, dish({ id: 'milanesa', name: 'Milanesa', maxSides: 1 })],
+    })
+    const user = await openPage()
+    await user.click(screen.getByRole('button', { name: 'Agregar Picante' }))
+    await user.click(screen.getByRole('button', { name: 'Agregar Milanesa' }))
+    expect(screen.getByRole('button', { name: 'Agregar Picante' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Cerrar Milanesa' })).toBeVisible()
+    expect(screen.getAllByRole('button', { name: 'Agregar al pedido' })).toHaveLength(1)
+
+    // Uno sin guarniciones se agrega directo, y también cierra el que estaba abierto.
+    await user.click(screen.getByRole('button', { name: 'Agregar Tamal' }))
+    expect(screen.queryByRole('button', { name: 'Agregar al pedido' })).not.toBeInTheDocument()
+  })
+
+  it('no deja escribir letras en el teléfono ni números en el nombre', async () => {
+    const user = await openPage()
+    await user.type(screen.getByLabelText('Teléfono (opcional)'), 'dsa388 555das1234')
+    expect(screen.getByLabelText('Teléfono (opcional)')).toHaveValue('388 5551234')
+    await user.type(screen.getByLabelText('Nombre'), 'Ana 2')
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Ana ')
+  })
+
+  it('marca el campo mal completado y lleva el foco ahí', async () => {
+    const user = await openPage()
+    const phone = screen.getByLabelText('Teléfono (opcional)')
+    await user.type(phone, '388')
+    expect(phone).not.toBeInvalid()
+    await user.tab()
+    // No enseguida: el aviso corre el botón que se puede estar tocando.
+    expect(phone).not.toBeInvalid()
+    await waitFor(() => expect(phone).toBeInvalid())
+    expect(phone).toHaveAccessibleDescription(/10 dígitos/)
+
+    await user.click(screen.getByRole('button', { name: 'Agregar Tamal' }))
+    await user.type(screen.getByLabelText('Nombre'), 'Ana')
+    await user.click(screen.getByRole('button', { name: 'Crear pedido' }))
+    expect(screen.getByLabelText('Apellido')).toBeInvalid()
+    expect(screen.getByLabelText('Apellido')).toHaveFocus()
+    expect(createOrder).not.toHaveBeenCalled()
   })
 
   it('no envía un pedido incompleto', async () => {

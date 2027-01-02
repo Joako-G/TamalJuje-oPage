@@ -1,6 +1,7 @@
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '@tamal/shared'
 import { useState } from 'react'
 import { TransferNotice } from './TransferNotice'
+import styles from './ChargeForm.module.css'
 
 const METHODS = Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]
 
@@ -15,7 +16,7 @@ export function ChargeForm({ disabled, onCharge, onClose }: Props) {
 
   if (transfer) {
     return (
-      <div role="group" aria-label="Confirmar transferencia" style={{ display: 'grid', gap: '0.5rem' }}>
+      <div role="group" aria-label="Confirmar transferencia" className={styles.transfer}>
         <TransferNotice />
         <button className="button button-primary" type="button" disabled={disabled} onClick={() => onCharge('TRANSFERENCIA')}>
           El dinero ya ingresó
@@ -25,7 +26,8 @@ export function ChargeForm({ disabled, onCharge, onClose }: Props) {
     )
   }
   return (
-    <div role="group" aria-label="Método de pago" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+    <div role="group" aria-label="Método de pago" className={styles.methods}>
+      <p className={styles.question}>¿Cómo paga?</p>
       {METHODS.map((method) => (
         <button key={method} className="button" type="button" disabled={disabled}
           onClick={() => (method === 'TRANSFERENCIA' ? setTransfer(true) : onCharge(method))}>

@@ -12,10 +12,10 @@ import { SideFormPage } from './pages/SideFormPage'
 import { signOut } from './services/authService'
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Pedidos' },
-  { to: '/nuevo', label: 'Nuevo' },
+  { to: '/', label: 'Pedidos', icon: 'orders' },
+  { to: '/nuevo', label: 'Nuevo pedido', icon: 'plus' },
 ]
-const CATALOG_ITEM: NavItem = { to: '/menu', label: 'Menú' }
+const CATALOG_ITEM: NavItem = { to: '/menu', label: 'Menú', icon: 'menu' }
 
 export default function App() {
   const session = useSession()

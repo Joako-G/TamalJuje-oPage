@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CatalogForm } from '../components/CatalogForm'
 import { CatalogLoader, MissingItem } from '../components/CatalogLoader'
+import { TextField } from '../components/TextField'
 import { sideProblem, type Catalog, type Side } from '../domain/catalog'
 import { useCatalogForm } from '../hooks/useCatalogForm'
 import { archiveSide, saveSide } from '../services/catalogService'
@@ -32,8 +33,9 @@ function SideForm({ catalog, side }: { catalog: Catalog; side: Side | null }) {
   const [name, setName] = useState(side?.name ?? '')
   const [isExtra, setIsExtra] = useState(side?.isExtra ?? false)
 
+  const problem = sideProblem(name, catalog, id)
+
   function handleSave() {
-    const problem = sideProblem(name, catalog, id)
     if (problem) setError(problem)
     else void submit(() => saveSide({ id, isNew, name: name.trim(), isExtra }))
   }
@@ -45,10 +47,7 @@ function SideForm({ catalog, side }: { catalog: Catalog; side: Side | null }) {
         question: '¿Borrarla del menú? Los pedidos ya hechos no cambian.',
         onConfirm: () => void submit(() => archiveSide(id)),
       } : undefined}>
-      <label className="field">
-        <span>Nombre</span>
-        <input value={name} maxLength={80} autoComplete="off" onChange={(event) => setName(event.target.value)} />
-      </label>
+      <TextField label="Nombre" value={name} maxLength={80} error={problem ?? undefined} showError={error !== null} onChange={setName} />
       <label className={chips.chip}>
         <input type="checkbox" checked={isExtra} onChange={(event) => setIsExtra(event.target.checked)} />
         Es una guarnición extra, como el chuño
