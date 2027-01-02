@@ -3,6 +3,7 @@ import type { Dish, Side } from './catalog'
 
 // Los mismos límites que aplica private.create_order.
 export const MAX_QUANTITY = 50
+const MAX_LINES = 30
 const MIN_NAME_LENGTH = 2
 
 export interface DraftLine {
@@ -74,13 +75,40 @@ export function toOrderItems(lines: DraftLine[]) {
   }))
 }
 
+/** Lo que se puede escribir en cada campo. El resto se descarta al tipear o pegar. */
+export function onlyPhone(text: string): string {
+  return text.replace(/[^\d+()\s-]/g, '')
+}
+
+export function onlyPersonName(text: string): string {
+  return text.replace(/[^\p{L}\p{M}'’ .-]/gu, '')
+}
+
+function personNameProblem(text: string, field: 'nombre' | 'apellido'): string | undefined {
+  const name = text.trim()
+  if (name.length < MIN_NAME_LENGTH) return `Completar el ${field} del cliente.`
+  if (onlyPersonName(name) !== name || !/\p{L}/u.test(name)) return `El ${field} lleva solo letras.`
+}
+
+function phoneProblem(text: string): string | undefined {
+  if (!text.trim()) return undefined
+  if (onlyPhone(text) !== text) return 'El teléfono lleva solo números.'
+  if (!normalizeArgentineMobilePhone(text)) return 'Revisar el teléfono: van 10 dígitos con el código de área.'
+}
+
+/** Qué está mal en cada campo. Vacío si está todo bien. */
+export function customerErrors(customer: DraftCustomer): { name?: string; lastname?: string; phone?: string } {
+  return {
+    name: personNameProblem(customer.name, 'nombre'),
+    lastname: personNameProblem(customer.lastname, 'apellido'),
+    phone: phoneProblem(customer.phone),
+  }
+}
+
 /** Anticipa lo que la base va a rechazar. Devuelve null si el pedido se puede enviar. */
 export function draftProblem(lines: DraftLine[], customer: DraftCustomer): string | null {
   if (lines.length === 0) return 'Agregar al menos un plato.'
-  if (customer.name.trim().length < MIN_NAME_LENGTH) return 'Completar el nombre del cliente.'
-  if (customer.lastname.trim().length < MIN_NAME_LENGTH) return 'Completar el apellido del cliente.'
-  if (customer.phone.trim() && !normalizeArgentineMobilePhone(customer.phone)) {
-    return 'Revisar el teléfono: van 10 dígitos con el código de área.'
-  }
-  return null
+  if (lines.length > MAX_LINES) return `Un pedido lleva hasta ${MAX_LINES} platos distintos.`
+  const { name, lastname, phone } = customerErrors(customer)
+  return name ?? lastname ?? phone ?? null
 }

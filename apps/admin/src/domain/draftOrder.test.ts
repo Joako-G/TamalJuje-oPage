@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Dish, Side } from './catalog'
 import {
-  addLine, changeQuantity, draftProblem, draftTotal, EMPTY_CUSTOMER, initialSides, sellableDishes, toOrderItems, toggleSide,
+  addLine, changeQuantity, draftProblem, draftTotal, EMPTY_CUSTOMER, initialSides, onlyPersonName, onlyPhone, sellableDishes, toOrderItems, toggleSide,
   type DraftLine,
 } from './draftOrder'
 
@@ -85,10 +85,26 @@ describe('validación previa', () => {
     expect(draftProblem(lines, { ...customer, phone: '388 555 1234' })).toBeNull()
   })
 
+  it('acepta nombres reales', () => {
+    for (const name of ['María José', 'Ñusta', "D'Angelo", 'Gómez-Paz', 'Agüero', 'Ma. Luz']) {
+      expect(draftProblem(lines, { ...customer, name, lastname: name })).toBeNull()
+    }
+  })
+
+  it('al escribir descarta lo que no va en cada campo', () => {
+    expect(onlyPhone('dsadas +54 (388) 555-1234x')).toBe(' +54 (388) 555-1234')
+    expect(onlyPersonName('Ana3 Lucía;<>')).toBe('Ana Lucía')
+  })
+
   it.each([
     ['sin platos', [], customer, /al menos un plato/],
     ['sin nombre', lines, { ...customer, name: ' A ' }, /nombre/],
     ['sin apellido', lines, { ...customer, lastname: '' }, /apellido/],
+    ['con números en el nombre', lines, { ...customer, name: 'Ana2' }, /nombre.*letras/],
+    ['con símbolos en el apellido', lines, { ...customer, lastname: "Paz'; --<b>" }, /apellido.*letras/],
+    ['con un nombre sin letras', lines, { ...customer, name: '--' }, /nombre.*letras/],
+    ['con letras en el teléfono', lines, { ...customer, phone: '388abc5551234' }, /teléfono.*números/],
+    ['con más de 30 platos distintos', Array.from({ length: 31 }, () => lines[0]), customer, /30/],
     ['con teléfono incompleto', lines, { ...customer, phone: '123' }, /teléfono/],
   ])('rechaza un pedido %s', (_caso, draftLines, draftCustomer, message) => {
     expect(draftProblem(draftLines, draftCustomer)).toMatch(message)

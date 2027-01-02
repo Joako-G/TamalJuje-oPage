@@ -331,9 +331,9 @@ momento de la venta, así un cambio posterior no altera los pedidos ya hechos.
 ## 7. Flujo del pedido
 
 ```
-CONFIRMADO ──"Yo lo preparo"──> EN_PREPARACION ──"Listo"──> LISTO ──"Entregado"──> ENTREGADO
+CONFIRMADO ──"Yo lo preparo"──> EN_PREPARACION ──"Marcar listo"──> LISTO ──"Entregar"──> ENTREGADO
      ^                                  │
-     └──────────"Liberar"───────────────┘
+     └─────"Dejar de prepararlo"────────┘
 ```
 
 - Un pedido nace en `CONFIRMADO`, sin nadie asignado. Hoy los pedidos del personal nacen
@@ -342,7 +342,7 @@ CONFIRMADO ──"Yo lo preparo"──> EN_PREPARACION ──"Listo"──> LIST
   el personal los acepta.
 - Quien toca "Yo lo preparo" queda en `prepared_by` y el pedido pasa a `EN_PREPARACION`.
   Para las demás personas aparece como tomado y no lo pueden agarrar.
-- "Liberar" devuelve el pedido a `CONFIRMADO` y deja `prepared_by` en nulo.
+- "Dejar de prepararlo" devuelve el pedido a `CONFIRMADO` y deja `prepared_by` en nulo.
 - Un `ADMIN` puede reasignar el pedido a otra persona.
 
 ### 7.1 Bloqueo contra tomas simultáneas

@@ -1,20 +1,32 @@
 .page { display: grid; gap: 1.5rem; }
 
-.list { display: grid; gap: 0.5rem; list-style: none; }
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
+  gap: 0.75rem;
+  list-style: none;
+}
 
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  padding: 0.75rem 1rem;
+  align-content: flex-start;
+  gap: 0.5rem 0.875rem;
+  padding: 0.75rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 
-.switches { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.thumb { width: 4.5rem; height: 4.5rem; border-radius: var(--radius-small); }
+/* No se está vendiendo. */
+.off { filter: grayscale(1); opacity: 0.5; }
+
+.info { flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; }
+.price { color: var(--accent); font-weight: 700; }
+
+.switches { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
 
 .section { display: grid; gap: 0.75rem; }
 

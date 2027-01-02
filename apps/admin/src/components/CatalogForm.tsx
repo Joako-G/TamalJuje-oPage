@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { useFocusInvalid } from '../hooks/useFocusInvalid'
 import { ConfirmButton } from './ConfirmButton'
 import styles from './CatalogForm.module.css'
 
@@ -14,8 +15,11 @@ interface Props {
 
 /** Marco común de los formularios de platos y guarniciones. */
 export function CatalogForm({ busy, error, children, onSave, archive }: Props) {
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusInvalid(formRef, error)
+
   return (
-    <form className={styles.form} noValidate aria-busy={busy}
+    <form ref={formRef} className={styles.form} noValidate aria-busy={busy}
       onSubmit={(event) => { event.preventDefault(); onSave() }}>
       <fieldset className={styles.fields} disabled={busy}>
         {children}

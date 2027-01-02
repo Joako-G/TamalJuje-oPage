@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import styles from './ConfirmButton.module.css'
 
 interface Props {
   label: string
@@ -17,8 +18,8 @@ export function ConfirmButton({ label, question, disabled, danger, onConfirm }: 
     return <button className={className} type="button" disabled={disabled} onClick={() => setAsking(true)}>{label}</button>
   }
   return (
-    <span role="group" aria-label={question} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
-      <span>{question}</span>
+    <span role="group" aria-label={question} className={styles.group}>
+      <span className={styles.question}>{question}</span>
       <button className={className} type="button" autoFocus disabled={disabled}
         onClick={() => { setAsking(false); onConfirm() }}>
         Sí

@@ -1,0 +1,13 @@
+.group {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  background: var(--surface-raised);
+  border-radius: var(--radius-small);
+}
+
+.question { flex: 1 1 100%; font-weight: 600; }
+.group button { flex: 1; background: var(--surface); }

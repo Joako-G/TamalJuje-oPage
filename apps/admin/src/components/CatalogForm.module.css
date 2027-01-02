@@ -1,4 +1,10 @@
-.form { max-width: 40rem; }
+.form {
+  max-width: 40rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
 
 .fields { display: grid; gap: 1rem; min-width: 0; border: 0; }
 .fields:disabled { opacity: 0.6; }

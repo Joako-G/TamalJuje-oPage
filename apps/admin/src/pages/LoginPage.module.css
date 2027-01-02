@@ -1,7 +1,12 @@
 .form {
-  width: min(22rem, 100%);
+  width: min(24rem, calc(100vw - 3rem));
   display: grid;
   gap: 1rem;
+  padding: 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius);
   text-align: left;
 }
 

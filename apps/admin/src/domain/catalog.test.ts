@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { dishProblem, parsePrice, sideProblem, type Catalog, type Dish, type DishInput } from './catalog'
+import { dishProblem, onlyPrice, parsePrice, sideProblem, type Catalog, type Dish, type DishInput } from './catalog'
 
 const dish: Dish = {
   id: 'tamal', name: 'Tamal', description: '', price: 3000, imageUrl: null, enabled: true, menuDay: true,
@@ -18,6 +18,10 @@ describe('parsePrice', () => {
   })
 })
 
+it('al escribir el precio descarta letras y signos', () => {
+  expect(onlyPrice('$ 4.500,50abc-')).toBe('4.500,50')
+})
+
 describe('dishProblem', () => {
   const input = (changes: Partial<DishInput> = {}): DishInput => ({
     name: 'Picante', description: '', price: 5000, maxSides: 2, allowsExtra: false, sideIds: ['papa'], ...changes,
@@ -30,6 +34,7 @@ describe('dishProblem', () => {
 
   it('exige nombre, precio y una guarnición marcada si el plato lleva', () => {
     expect(dishProblem(input({ name: ' ' }), catalog, 'nuevo')).toMatch(/nombre/)
+    expect(dishProblem(input({ name: '123' }), catalog, 'nuevo')).toMatch(/letras/)
     expect(dishProblem(input({ price: null }), catalog, 'nuevo')).toMatch(/precio/)
     expect(dishProblem(input({ sideIds: [] }), catalog, 'nuevo')).toMatch(/guarnición/)
   })
@@ -42,6 +47,7 @@ describe('dishProblem', () => {
 
 it('sideProblem exige un nombre que no esté usado', () => {
   expect(sideProblem('', catalog, 'nueva')).toMatch(/nombre/)
+  expect(sideProblem('--', catalog, 'nueva')).toMatch(/letras/)
   expect(sideProblem('PAPA', catalog, 'nueva')).toMatch(/Ya hay/)
   expect(sideProblem('Papa', catalog, 'papa')).toBeNull()
   expect(sideProblem('Arroz', catalog, 'nueva')).toBeNull()
